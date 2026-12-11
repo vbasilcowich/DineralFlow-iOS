@@ -3,14 +3,17 @@ import {
   DIRECTION_LABELS,
   DISCLAIMER,
   REGIME_LABELS,
+  REGIME_MEANINGS,
   ROLE_LABELS,
   SIGNAL_LABELS,
   SIGN_LABELS,
   STRETCHED_LABELS,
+  changeText,
   flowNote,
   issueMessage,
 } from "./brief.mjs";
 import { FLOW_BUCKETS, SCHEMA_VERSION, SOURCES, STRESS_COMPONENTS, STRESS_REGIONS } from "./catalog.mjs";
+import { expectedEditions } from "./engine.mjs";
 
 // Shapes a stored edition into what the app receives: the numbers as stored,
 // plus every label and sentence in the requested language.
@@ -46,14 +49,36 @@ function presentFlow(flow, lang) {
   };
 }
 
-function presentSignal(signal, lang) {
-  const label = signal.group === "flows"
-    ? bucketByKey.get(signal.key.replace(/^flow_/, ""))?.label[lang]
-    : SIGNAL_LABELS[signal.key]?.[lang];
-  return { ...signal, label: label ?? signal.key, sign_label: SIGN_LABELS[String(signal.sign)][lang] };
+function signalLabel(key, lang) {
+  const label = key.startsWith("flow_")
+    ? bucketByKey.get(key.slice("flow_".length))?.label[lang]
+    : SIGNAL_LABELS[key]?.[lang];
+  return label ?? key;
 }
 
-function presentSources(reading, lang) {
+function presentSignal(signal, lang) {
+  return { ...signal, label: signalLabel(signal.key, lang), sign_label: SIGN_LABELS[String(signal.sign)][lang] };
+}
+
+// Editions published before the change block existed have none.
+function presentChange(reading, lang) {
+  const text = changeText(reading, lang);
+  if (!text) {
+    return null;
+  }
+
+  return {
+    ...reading.change,
+    signals: reading.change.signals.map((signal) => ({
+      ...signal,
+      label: signalLabel(signal.key, lang),
+      sign_label: SIGN_LABELS[String(signal.to)][lang],
+    })),
+    ...text,
+  };
+}
+
+function presentSources(reading, expected, lang) {
   const status = {
     ofr: reading.stress.status,
     treasury: reading.rates.status,
@@ -71,12 +96,16 @@ function presentSources(reading, lang) {
     cadence: source.cadence,
     cadence_label: CADENCE_LABELS[source.cadence][lang],
     as_of: reading.inputs[source.key] ?? null,
+    // The edition expected to bring newer data from this source.
+    next_expected: expected[source.key] ?? null,
     status: status[source.key],
   }));
 }
 
 export function presentReading(record, lang) {
   const { reading, text, text_origin: textOrigin } = record;
+  const expected = expectedEditions(reading.edition_date, reading.inputs);
+  const expectedDates = Object.values(expected).filter(Boolean).sort();
   return {
     schema_version: SCHEMA_VERSION,
     lang,
@@ -86,20 +115,24 @@ export function presentReading(record, lang) {
     origin: reading.origin,
     source_mode: reading.source_mode,
     coverage: reading.coverage,
+    // The next edition is expected when the first source has something new.
+    next_edition: expectedDates[0] ?? null,
     regime: {
       ...reading.regime,
       label: REGIME_LABELS[reading.regime.key][lang],
+      meaning: REGIME_MEANINGS[reading.regime.key][lang],
       previous_label: reading.regime.previous_key ? REGIME_LABELS[reading.regime.previous_key][lang] : null,
     },
     agreement: reading.agreement,
     signals: reading.signals.map((signal) => presentSignal(signal, lang)),
+    change: presentChange(reading, lang),
     brief: { ...text[lang], origin: textOrigin },
     stress: presentStress(reading.stress, lang),
     rates: reading.rates,
     flows: reading.flows.map((flow) => presentFlow(flow, lang)),
     leading_inflow: reading.leading_inflow,
     leading_outflow: reading.leading_outflow,
-    sources: presentSources(reading, lang),
+    sources: presentSources(reading, expected, lang),
     issues: reading.issues.map((issue) => ({ ...issue, message: issueMessage(issue, lang) })),
     disclaimer: DISCLAIMER[lang],
   };

@@ -59,6 +59,20 @@ Todo es `GET` y público.
 
 Sin ninguna edición publicada, `snapshot` responde `503 reading_not_available`.
 
+Además de las cifras y de las frases que las describen, la lectura lleva tres ayudas para quien no
+es experto:
+
+| Campo | Qué dice | Cuándo se calcula |
+| --- | --- | --- |
+| `regime.meaning` | Una frase llana sobre lo que significa el régimen | Al servir la lectura |
+| `change` | Qué ha cambiado desde la edición anterior: variación de la puntuación, señales que cambian de sentido y fuentes con datos nuevos, con el resumen ya redactado | Las cifras, al publicar (se guardan con la edición); las frases, al servirla |
+| `next_edition`, `sources[].next_expected` | Qué edición debería traer datos nuevos, en conjunto y de cada fuente | Al servir la lectura |
+
+`change` es `null` en la primera edición y en las que se guardaron antes de que existiera el bloque.
+Las fechas previstas salen del calendario habitual de cada fuente (`publicationCutoffs` en
+`src/engine.mjs`) y no tienen en cuenta los festivos de EE. UU.: son una previsión, no un compromiso.
+Los tres campos son añadidos opcionales de `reading.v2`; una app que no los conozca los ignora.
+
 ## Puesta en marcha en local
 
 ```bash

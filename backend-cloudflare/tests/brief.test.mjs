@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatDate, formatNumber, formatPercent, issueMessage, renderBrief } from "../src/brief.mjs";
+import { changeText, formatDate, formatNumber, formatPercent, issueMessage, renderBrief } from "../src/brief.mjs";
 import { FLOW_SERIES } from "../src/catalog.mjs";
 import { buildReading } from "../src/engine.mjs";
 import { RISK_OFF_MARKET, RISK_ON_MARKET, buildSeries } from "./helpers.mjs";
@@ -63,7 +63,7 @@ test("brief: every figure in the text is the figure of the reading", () => {
 test("brief: the headline says whether the regime holds or has just turned", () => {
   const headline = (market, previousKey, lang) =>
     renderBrief(
-      read(market, { previousRegime: previousKey ? { key: previousKey, since: "2026-12-01", editions: 3 } : null }),
+      read(market, { previous: previousKey ? { regime: { key: previousKey, since: "2026-12-01", editions: 3 } } : null }),
       lang,
     ).headline;
 
@@ -78,7 +78,7 @@ test("brief: the headline says whether the regime holds or has just turned", () 
 });
 
 test("brief: counts agree in number in both languages", () => {
-  const reading = read({}, { previousRegime: { key: "mixed", since: "2026-12-01", editions: 3 } });
+  const reading = read({}, { previous: { regime: { key: "mixed", since: "2026-12-01", editions: 3 } } });
   reading.agreement = { supportive: 1, defensive: 1, neutral: 1, total: 3, aligned: 1 };
 
   assert.ok(renderBrief(reading, "es").summary.endsWith(
@@ -120,4 +120,79 @@ test("brief: it states the limits of the data instead of hiding them", () => {
     issueMessage(partial.issues[0], "es"),
     "Posiciones de operadores de la CFTC: no hay datos para calcular esta parte de la lectura.",
   );
+});
+
+test("change: the text gives the move of the score, the signals that turned and the data that arrived", () => {
+  const first = read(RISK_ON_MARKET);
+  assert.equal(changeText(first, "es"), null);
+
+  const after = (market, editionDate) =>
+    buildReading({
+      series: buildSeries(market),
+      editionDate,
+      generatedAt: "2026-12-10T00:00:00.000Z",
+      previous: first,
+    });
+
+  const quiet = after({ ...RISK_ON_MARKET, lastDaily: "2026-12-10" }, "2026-12-11");
+  assert.deepEqual(changeText(quiet, "es"), {
+    summary: "Desde la edición del 10 de diciembre, la puntuación se mantiene en +99,7.",
+    notes: ["Ninguna señal cambia de sentido.", "Datos nuevos: tipos del Tesoro (10 de diciembre)."],
+  });
+  assert.deepEqual(changeText(quiet, "en"), {
+    summary: "Since the December 10 edition, the score is unchanged at +99.7.",
+    notes: ["No signal changes direction.", "New data: Treasury rates (December 10)."],
+  });
+
+  const mild = after(
+    { ...RISK_ON_MARKET, flowShift: { ...RISK_ON_MARKET.flowShift, gold: 0 }, lastWeekly: "2026-12-08" },
+    "2026-12-12",
+  );
+  assert.deepEqual([first.regime.score, mild.regime.score, mild.change.score], [99.7, 86.4, -13.3]);
+  assert.deepEqual(changeText(mild, "es"), {
+    summary: "Desde la edición del 10 de diciembre, la puntuación baja 13,3 puntos, de +99,7 a +86,4.",
+    notes: [
+      "Cambia de sentido una señal. Ahora apunta a la cautela: el oro.",
+      "Datos nuevos: posicionamiento en futuros (8 de diciembre).",
+    ],
+  });
+  assert.deepEqual(changeText(mild, "en"), {
+    summary: "Since the December 10 edition, the score is down 13.3 points, from +99.7 to +86.4.",
+    notes: [
+      "One signal changes direction. Now pointing to caution: gold.",
+      "New data: futures positioning (December 8).",
+    ],
+  });
+
+  const turned = after(
+    { ...RISK_OFF_MARKET, lastDaily: "2026-12-10", lastStress: "2026-12-08", lastWeekly: "2026-12-08" },
+    "2026-12-12",
+  );
+  const es = changeText(turned, "es");
+  assert.equal(es.summary, `Desde la edición del 10 de diciembre, la puntuación baja 199,3 puntos, de +99,7 a ${MINUS}99,6.`);
+  assert.deepEqual(es.notes, [
+    "Cambian de sentido 8 señales. Ahora apuntan a la cautela: el nivel de estrés, la tendencia del estrés, la bolsa de EE. UU., las tecnológicas de EE. UU., los mercados emergentes, los bonos del Tesoro de EE. UU., el dólar y el oro.",
+    "Datos nuevos: estrés financiero (8 de diciembre), tipos del Tesoro (10 de diciembre) y posicionamiento en futuros (8 de diciembre).",
+  ]);
+  assert.equal(
+    changeText(turned, "en").notes[1],
+    "New data: financial stress (December 8), Treasury rates (December 10) and futures positioning (December 8).",
+  );
+
+  // Signals can turn in more than one direction in the same edition, and the
+  // score can rise.
+  const back = buildReading({
+    series: buildSeries(RISK_ON_MARKET),
+    editionDate: "2026-12-14",
+    generatedAt: "2026-12-10T00:00:00.000Z",
+    previous: { ...turned, signals: turned.signals.map((signal, index) => (index === 0 ? { ...signal, sign: 0 } : signal)) },
+  });
+  back.change.signals[1].to = 0;
+  const mixedEs = changeText(back, "es");
+  const mixedEn = changeText(back, "en");
+  assert.ok(mixedEs.summary.includes(`la puntuación sube 199,3 puntos, de ${MINUS}99,6 a +99,7.`));
+  assert.ok(mixedEn.summary.includes(`the score is up 199.3 points, from ${MINUS}99.6 to +99.7.`));
+  assert.ok(mixedEs.notes[0].startsWith("Cambian de sentido 8 señales. Ahora apoyan el apetito por el riesgo: el nivel de estrés, la bolsa de EE. UU.,"));
+  assert.ok(mixedEs.notes[0].endsWith("y el oro. Ahora neutral: la tendencia del estrés."));
+  assert.ok(mixedEn.notes[0].endsWith("and gold. Now neutral: the stress trend."));
 });

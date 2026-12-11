@@ -24,6 +24,22 @@ export const REGIME_LABELS = {
   mixed: { en: "Mixed reading", es: "Lectura mixta" },
 };
 
+// The regime in everyday words, for a reader who has never met the term.
+export const REGIME_MEANINGS = {
+  risk_on: {
+    en: "Money is chasing returns: investors are taking more risk than usual.",
+    es: "El dinero busca rentabilidad: los inversores asumen más riesgo de lo habitual.",
+  },
+  risk_off: {
+    en: "Money is seeking safety: investors are protecting themselves more than usual.",
+    es: "El dinero busca seguridad: los inversores se protegen más de lo habitual.",
+  },
+  mixed: {
+    en: "The data is not leaning either way: some money is chasing returns and some is seeking safety.",
+    es: "Los datos no se decantan: parte del dinero busca rentabilidad y parte busca seguridad.",
+  },
+};
+
 export const DIRECTION_LABELS = {
   inflow: { en: "Inflow", es: "Entrada" },
   outflow: { en: "Outflow", es: "Salida" },
@@ -50,6 +66,32 @@ export const SIGN_LABELS = {
 export const SIGNAL_LABELS = {
   stress_level: { en: "Stress level", es: "Nivel de estrés" },
   stress_trend: { en: "Stress trend", es: "Tendencia del estrés" },
+};
+
+// The same two signals named in the middle of a sentence.
+const SIGNAL_INLINE = {
+  stress_level: { en: "the stress level", es: "el nivel de estrés" },
+  stress_trend: { en: "the stress trend", es: "la tendencia del estrés" },
+};
+
+// Where signals that changed direction point now: [one signal, several].
+const TURNED_TO = {
+  1: {
+    en: ["Now supporting risk appetite", "Now supporting risk appetite"],
+    es: ["Ahora apoya el apetito por el riesgo", "Ahora apoyan el apetito por el riesgo"],
+  },
+  "-1": {
+    en: ["Now pointing to caution", "Now pointing to caution"],
+    es: ["Ahora apunta a la cautela", "Ahora apuntan a la cautela"],
+  },
+  0: { en: ["Now neutral", "Now neutral"], es: ["Ahora neutral", "Ahora neutrales"] },
+};
+
+// What each source measures, named in the middle of a sentence.
+const SOURCE_TOPICS = {
+  ofr: { en: "financial stress", es: "estrés financiero" },
+  treasury: { en: "Treasury rates", es: "tipos del Tesoro" },
+  cftc: { en: "futures positioning", es: "posicionamiento en futuros" },
 };
 
 export const CADENCE_LABELS = {
@@ -423,6 +465,69 @@ function caveats(reading, lang) {
   }
 
   return notes;
+}
+
+function signalInline(key, lang) {
+  return key.startsWith("flow_")
+    ? bucketOf(key.slice("flow_".length))?.inline[lang] ?? key
+    : SIGNAL_INLINE[key]?.[lang] ?? key;
+}
+
+// What moved since the previous edition, in words: one sentence about the
+// score and one note each about the signals and the data that arrived.
+// Null when the edition has nothing to be compared with.
+export function changeText(reading, lang) {
+  const { change } = reading;
+  if (!change) {
+    return null;
+  }
+
+  const es = lang === "es";
+  const date = formatDate(change.since, lang);
+  const now = formatNumber(reading.regime.score, lang, { digits: 1, signed: true });
+  const before = formatNumber(change.previous_score, lang, { digits: 1, signed: true });
+  const size = formatNumber(Math.abs(change.score), lang, { digits: 1 });
+
+  let summary;
+  if (change.score === 0) {
+    summary = es
+      ? `Desde la edición del ${date}, la puntuación se mantiene en ${now}.`
+      : `Since the ${date} edition, the score is unchanged at ${now}.`;
+  } else if (es) {
+    summary = `Desde la edición del ${date}, la puntuación ${change.score > 0 ? "sube" : "baja"} ${size} puntos, de ${before} a ${now}.`;
+  } else {
+    summary = `Since the ${date} edition, the score is ${change.score > 0 ? "up" : "down"} ${size} points, from ${before} to ${now}.`;
+  }
+
+  const notes = [];
+  const turned = change.signals.length;
+  if (!turned) {
+    notes.push(es ? "Ninguna señal cambia de sentido." : "No signal changes direction.");
+  } else {
+    const sentences = [
+      turned === 1
+        ? (es ? "Cambia de sentido una señal." : "One signal changes direction.")
+        : (es ? `Cambian de sentido ${turned} señales.` : `${turned} signals change direction.`),
+    ];
+    for (const sign of ["1", "-1", "0"]) {
+      const names = change.signals
+        .filter((signal) => String(signal.to) === sign)
+        .map((signal) => signalInline(signal.key, lang));
+      if (names.length) {
+        sentences.push(`${TURNED_TO[sign][lang][names.length === 1 ? 0 : 1]}: ${joinList(names, lang)}.`);
+      }
+    }
+    notes.push(sentences.join(" "));
+  }
+
+  const arrived = change.new_data
+    .filter((source) => SOURCE_TOPICS[source] && reading.inputs[source])
+    .map((source) => `${SOURCE_TOPICS[source][lang]} (${formatDate(reading.inputs[source], lang)})`);
+  if (arrived.length) {
+    notes.push(`${es ? "Datos nuevos" : "New data"}: ${joinList(arrived, lang)}.`);
+  }
+
+  return { summary, notes };
 }
 
 // The text of one edition in one language.

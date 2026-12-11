@@ -67,6 +67,15 @@ test("pipeline: an edition is never rewritten, and a day without news gets none"
   assert.equal(second.reading.regime.previous_key, first.reading.regime.key);
   assert.equal(second.reading.regime.since, "2026-12-09");
   assert.equal(second.reading.regime.editions, 2);
+  // It also records what moved since the first one, which had no "before".
+  assert.equal(first.reading.change, null);
+  assert.deepEqual(second.reading.change, {
+    since: "2026-12-09",
+    score: 0,
+    previous_score: first.reading.regime.score,
+    new_data: ["treasury"],
+    signals: [],
+  });
 
   // The day after, the sources still show the same dates.
   const quiet = await runEdition({ store, now: at("2026-12-11T00:00:00Z"), fetchImpl: fakeSources(FULL).fetchImpl });

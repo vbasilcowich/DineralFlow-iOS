@@ -141,7 +141,7 @@ async function decide({ store, now, fetchImpl }) {
     editionDate,
     generatedAt,
     origin: "published",
-    previousRegime: latest?.reading.regime ?? null,
+    previous: latest?.reading ?? null,
   });
   if (!reading) {
     return { status: "no_reading", detail: "not_enough_history", observations: changed.length };

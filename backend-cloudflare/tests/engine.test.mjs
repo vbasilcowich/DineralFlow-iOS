@@ -6,6 +6,7 @@ import {
   REGIME_ENTER,
   REGIME_EXIT,
   buildReading,
+  expectedEditions,
   nextRegimeKey,
   publicationCutoffs,
   seriesAsOf,
@@ -96,14 +97,14 @@ test("regime: the label has memory, so a score between the two bands keeps the p
 
 test("regime: it tracks since when the current regime runs and whether it just changed", () => {
   const continued = read(RISK_OFF_MARKET, {
-    previousRegime: { key: "risk_off", since: "2026-12-02", editions: 6 },
+    previous: { regime: { key: "risk_off", since: "2026-12-02", editions: 6 } },
   });
   assert.deepEqual(
     [continued.regime.previous_key, continued.regime.changed, continued.regime.since, continued.regime.editions],
     ["risk_off", false, "2026-12-02", 7],
   );
 
-  const turned = read(RISK_OFF_MARKET, { previousRegime: { key: "risk_on", since: "2026-11-03", editions: 20 } });
+  const turned = read(RISK_OFF_MARKET, { previous: { regime: { key: "risk_on", since: "2026-11-03", editions: 20 } } });
   assert.deepEqual(
     [turned.regime.previous_key, turned.regime.changed, turned.regime.since, turned.regime.editions],
     ["risk_on", true, EDITION, 1],
@@ -195,4 +196,79 @@ test("reconstruction: an edition only sees what each source had already publishe
   assert.equal(visible.ofr_fsi.at(-1).date, "2026-12-01");
   assert.equal(visible.ofr_fsi_credit.at(-1).date, "2026-12-01");
   assert.equal(visible.cot_gold_net_pct.at(-1).date, "2026-11-24");
+});
+
+test("change: an edition records what moved since the one before it", () => {
+  const first = read(RISK_ON_MARKET);
+  // The first edition has nothing to be compared with.
+  assert.equal(first.change, null);
+  // Neither has one whose previous edition is not a full reading.
+  assert.equal(read(RISK_ON_MARKET, { previous: { regime: { key: "risk_on", since: EDITION, editions: 1 } } }).change, null);
+
+  // Next day only the Treasury has news. Rates do not count towards the score.
+  const quiet = buildReading({
+    series: buildSeries({ ...RISK_ON_MARKET, lastDaily: "2026-12-10" }),
+    editionDate: "2026-12-11",
+    generatedAt: GENERATED_AT,
+    previous: first,
+  });
+  assert.deepEqual(quiet.change, {
+    since: EDITION,
+    score: 0,
+    previous_score: first.regime.score,
+    new_data: ["treasury"],
+    signals: [],
+  });
+
+  // Then the weekly report shows funds no longer leaving gold.
+  const mild = buildReading({
+    series: buildSeries({
+      ...RISK_ON_MARKET,
+      flowShift: { ...RISK_ON_MARKET.flowShift, gold: 0 },
+      lastWeekly: "2026-12-08",
+    }),
+    editionDate: "2026-12-12",
+    generatedAt: GENERATED_AT,
+    previous: first,
+  });
+  assert.equal(mild.change.score, round(mild.regime.score - first.regime.score, 1));
+  assert.ok(mild.change.score < 0);
+  assert.deepEqual(mild.change.new_data, ["cftc"]);
+  assert.deepEqual(mild.change.signals, [{ key: "flow_gold", from: 1, to: -1 }]);
+
+  // A full turn: every source has news and every signal changes direction.
+  const turned = buildReading({
+    series: buildSeries({ ...RISK_OFF_MARKET, lastDaily: "2026-12-10", lastStress: "2026-12-08", lastWeekly: "2026-12-08" }),
+    editionDate: "2026-12-12",
+    generatedAt: GENERATED_AT,
+    previous: first,
+  });
+  assert.deepEqual(turned.change.new_data, ["ofr", "treasury", "cftc"]);
+  assert.equal(turned.change.signals.length, 8);
+  assert.ok(turned.change.signals.every((signal) => signal.from === 1 && signal.to === -1));
+  assert.equal(round(turned.change.previous_score + turned.change.score, 1), turned.regime.score);
+});
+
+test("schedule: each source says which edition should bring its next data", () => {
+  // Friday: Treasury up to Thursday, OFR up to Tuesday, CFTC report of the
+  // week before. Saturday's edition should bring all three.
+  assert.deepEqual(
+    expectedEditions("2026-12-11", { ofr: "2026-12-08", treasury: "2026-12-10", cftc: "2026-12-01" }),
+    { ofr: "2026-12-12", treasury: "2026-12-12", cftc: "2026-12-12" },
+  );
+  // Saturday: the daily sources skip the weekend and positioning waits a week.
+  assert.deepEqual(
+    expectedEditions("2026-12-12", { ofr: "2026-12-09", treasury: "2026-12-11", cftc: "2026-12-08" }),
+    { ofr: "2026-12-15", treasury: "2026-12-15", cftc: "2026-12-19" },
+  );
+  // A source that is already late is expected in the next edition, and one
+  // with no data at all has no date.
+  assert.deepEqual(
+    expectedEditions("2026-12-16", { ofr: null, treasury: "2026-12-15", cftc: "2026-12-01" }),
+    { ofr: null, treasury: "2026-12-17", cftc: "2026-12-17" },
+  );
+
+  // The dates agree with what a reconstruction would see on those days.
+  assert.equal(publicationCutoffs("2026-12-19").cftc, "2026-12-15");
+  assert.equal(publicationCutoffs("2026-12-15").ofr, "2026-12-10");
 });

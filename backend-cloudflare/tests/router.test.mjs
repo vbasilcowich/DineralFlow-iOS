@@ -93,6 +93,51 @@ test("api: the snapshot is the latest edition, with numbers and text in the aske
   assert.ok(body.sources.every((source) => source.url.startsWith("https://") && source.as_of));
 });
 
+test("api: the snapshot explains the regime, what changed and when the next data is expected", async () => {
+  const { app, records } = await seededApp();
+  const es = await (await get(app, "/api/dashboard/snapshot?lang=es")).json();
+  const en = await (await get(app, "/api/dashboard/snapshot?lang=en")).json();
+  const previous = records.at(-2);
+
+  assert.equal(es.regime.meaning, "El dinero busca seguridad: los inversores se protegen más de lo habitual.");
+  assert.equal(en.regime.meaning, "Money is seeking safety: investors are protecting themselves more than usual.");
+
+  // The change is measured against the edition stored right before.
+  assert.equal(es.change.since, previous.edition_date);
+  assert.equal(es.change.previous_score, previous.payload.reading.regime.score);
+  assert.equal(es.change.score, Math.round((es.regime.score - es.change.previous_score) * 10) / 10);
+  assert.ok(es.change.summary.startsWith("Desde la edición del "));
+  assert.ok(en.change.summary.startsWith("Since the "));
+  assert.ok(es.change.notes.length >= 1 && es.change.notes.at(-1).startsWith("Datos nuevos: "));
+  assert.deepEqual(es.change.new_data, en.change.new_data);
+  for (const signal of es.change.signals) {
+    assert.equal(typeof signal.label, "string");
+    assert.equal(typeof signal.sign_label, "string");
+  }
+
+  // Thursday's edition: Friday's should bring the daily sources and
+  // Saturday's the weekly report.
+  assert.deepEqual(es.sources.map((source) => [source.key, source.as_of, source.next_expected]), [
+    ["ofr", "2026-12-07", "2026-12-11"],
+    ["treasury", "2026-12-09", "2026-12-11"],
+    ["cftc", "2026-12-01", "2026-12-12"],
+  ]);
+  assert.equal(es.next_edition, "2026-12-11");
+  assert.equal(en.next_edition, es.next_edition);
+});
+
+test("api: an edition stored before the change block existed is still served", async () => {
+  const { app, store, records } = await seededApp();
+  const old = structuredClone(records.at(-1));
+  delete old.payload.reading.change;
+  store.readings.set(old.edition_date, old);
+
+  const body = await (await get(app, "/api/dashboard/snapshot?lang=es")).json();
+  assert.equal(body.change, null);
+  assert.equal(typeof body.regime.meaning, "string");
+  assert.equal(body.next_edition, "2026-12-11");
+});
+
 test("api: English is the default and the fallback for a language it does not have", async () => {
   const { app } = await seededApp();
   const plain = await (await get(app, "/api/dashboard/snapshot")).json();

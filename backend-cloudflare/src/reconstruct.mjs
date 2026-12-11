@@ -23,7 +23,7 @@ export function reconstructEditions({ series, fromDate, toDate, generatedAt, war
       editionDate: date,
       generatedAt,
       origin: "reconstructed",
-      previousRegime: previous?.regime ?? null,
+      previous,
     });
     if (!reading) {
       continue;

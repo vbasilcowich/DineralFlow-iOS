@@ -29,6 +29,9 @@ export const STRETCHED_HIGH = 90;
 export const STRETCHED_LOW = 10;
 
 const EXPECTED_RATE_SIGNALS = 3;
+const SOURCE_KEYS = ["ofr", "treasury", "cftc"];
+// How far ahead the next data of a source is looked for.
+const EXPECTED_HORIZON_DAYS = 21;
 
 function latestOf(points) {
   return points.length ? points[points.length - 1] : null;
@@ -373,7 +376,7 @@ function latestDate(series, keys) {
 }
 
 export function inputSignature(inputs) {
-  return ["ofr", "treasury", "cftc"].map((source) => `${source}:${inputs[source] ?? "none"}`).join("|");
+  return SOURCE_KEYS.map((source) => `${source}:${inputs[source] ?? "none"}`).join("|");
 }
 
 // Newest observation date of each source's headline series.
@@ -385,13 +388,35 @@ export function latestInputs(series) {
   };
 }
 
+// What moved since the edition before this one. Null for the first edition
+// and when the previous one is not a full reading.
+function buildChange(regime, signals, inputs, previous) {
+  if (!previous?.edition_date || typeof previous.regime?.score !== "number") {
+    return null;
+  }
+
+  const before = new Map((previous.signals ?? []).map((signal) => [signal.key, signal.sign]));
+  return {
+    since: previous.edition_date,
+    score: round(regime.score - previous.regime.score, 1),
+    previous_score: previous.regime.score,
+    // Sources that brought newer data than the previous edition had.
+    new_data: SOURCE_KEYS.filter((source) => inputs[source] && inputs[source] > (previous.inputs?.[source] ?? "")),
+    // Signals that now point a different way.
+    signals: signals
+      .filter((signal) => before.has(signal.key) && before.get(signal.key) !== signal.sign)
+      .map((signal) => ({ key: signal.key, from: before.get(signal.key), to: signal.sign })),
+  };
+}
+
 // Builds the language-neutral reading for one edition, or returns null when
-// there is not enough data to say anything.
-export function buildReading({ series, editionDate, generatedAt, origin = "published", previousRegime = null }) {
+// there is not enough data to say anything. `previous` is the reading of the
+// edition before this one, or null.
+export function buildReading({ series, editionDate, generatedAt, origin = "published", previous = null }) {
   const stress = buildStress(series, editionDate);
   const rates = buildRates(series, editionDate);
   const flows = FLOW_BUCKETS.map((bucket) => buildFlow(bucket, series, editionDate));
-  const regime = buildRegime(stress, flows, previousRegime, editionDate);
+  const regime = buildRegime(stress, flows, previous?.regime ?? null, editionDate);
   if (!regime) {
     return null;
   }
@@ -419,6 +444,7 @@ export function buildReading({ series, editionDate, generatedAt, origin = "publi
     regime,
     agreement: buildAgreement(regime, signals),
     signals,
+    change: buildChange(regime, signals, inputs, previous),
     stress,
     rates,
     flows,
@@ -430,15 +456,27 @@ export function buildReading({ series, editionDate, generatedAt, origin = "publi
   };
 }
 
+function isBusinessDay(date) {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return weekday !== 0 && weekday !== 6;
+}
+
 function businessDaysBack(date, count) {
   let cursor = date;
   let remaining = count;
   while (remaining > 0) {
     cursor = addDays(cursor, -1);
-    const weekday = new Date(`${cursor}T00:00:00Z`).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) {
+    if (isBusinessDay(cursor)) {
       remaining -= 1;
     }
+  }
+  return cursor;
+}
+
+function nextBusinessDay(date) {
+  let cursor = addDays(date, 1);
+  while (!isBusinessDay(cursor)) {
+    cursor = addDays(cursor, 1);
   }
   return cursor;
 }
@@ -472,4 +510,31 @@ export function seriesAsOf(series, editionDate) {
     result[key] = end === points.length ? points : points.slice(0, end);
   }
   return result;
+}
+
+// First edition after `editionDate` expected to carry newer data from each
+// source than `inputs` has, on the same publication schedule as
+// `publicationCutoffs`. Public holidays are ignored, so around them a date can
+// be a day early. A source that is already late is expected in the next
+// edition. Null for a source with no data at all.
+export function expectedEditions(editionDate, inputs) {
+  const expected = {};
+  for (const source of SOURCE_KEYS) {
+    expected[source] = null;
+    const latest = inputs[source];
+    if (!latest) {
+      continue;
+    }
+
+    // Daily sources publish on business days; positioning is weekly.
+    const awaited = source === "cftc" ? addDays(latest, 7) : nextBusinessDay(latest);
+    for (let step = 1; step <= EXPECTED_HORIZON_DAYS; step += 1) {
+      const date = addDays(editionDate, step);
+      if (publicationCutoffs(date)[source] >= awaited) {
+        expected[source] = date;
+        break;
+      }
+    }
+  }
+  return expected;
 }
