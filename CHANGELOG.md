@@ -14,6 +14,13 @@
 - the bottom bar no longer adds a screen on every press: the reading stays at the bottom of the stack, Method and Premium open on top of it, and a link to a page that does not exist opens the reading; covered by tests that run the real router over the real screens
 - new test suite built on payloads captured from the Worker running against the live sources, plus an opt-in check against a running Worker (`npm run test:live`)
 - archived the documentation of the previous design under `docs/archive`
+- plain-language layer for readers who are not experts: a plain sentence under the regime, a folded "What does this mean?" note on every card and a three-page introduction on first launch, which can be opened again from the method page
+- new "What is new" card: the Worker records what moved since the previous edition (score, signals that turned, sources with new data) and says which edition is expected to bring newer data, overall and per source; all optional additions to `reading.v2`
+- the stress detail is open to everyone as a sample of Premium; a reading can be shared as a short text that carries the notice that it is not advice; the App Store rating prompt is requested after a reading has been opened on five different days, only while the reading is the screen in front
+- the Worker serves the web pages App Store Connect asks for (`/support`, `/privacy`, `/terms`, the financial notice, the sources and a front page) from the same legal texts the app shows, now kept in `shared/legal.json`; the app links to the help page from the reading and the paywall
+- the Worker keeps no record of the requests it answers: Cloudflare invocation logs, which would store the address and IP of every reader, are off; the privacy policy says so and a test guards the setting
+- new icon and launch image drawn by a dependency-free script (`npm run icon`), and `usesNonExemptEncryption: false` declared in `app.json`
+- App Store listing proposal in English and Spanish in `docs/app-store.md`, with Apple's limits checked by a test
 
 ## beta 0.04.10
 

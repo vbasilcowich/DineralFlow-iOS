@@ -14,19 +14,33 @@ lo que muestran esos datos; no predice precios ni da consejos.
 - **App** (Expo SDK 54, React Native 0.81, Expo Router, TypeScript): pide la última edición y el
   archivo, y los muestra. Las etiquetas de los datos y las frases que describen la lectura las
   escribe el servidor en español e inglés; la app solo da formato a cifras y fechas.
-- **Sin cuentas.** No hay registro ni inicio de sesión, y la app no pide ningún dato personal.
+- **Sin cuentas.** No hay registro ni inicio de sesión, y la app no pide ningún dato personal. El
+  Worker tampoco guarda ningún registro de las peticiones que recibe.
 - **Sin anuncios.** El ingreso viene de una suscripción de Apple (mensual o anual), gestionada con
   RevenueCat.
 
 | | Gratis | Premium |
 | --- | --- | --- |
-| Lectura del día, sus claves y las fuentes | ✓ | ✓ |
+| Lectura del día, sus claves, las novedades y las fuentes | ✓ | ✓ |
+| Explicación en lenguaje llano de cada tarjeta | ✓ | ✓ |
+| Detalle del estrés financiero (componentes y regiones), como muestra de Premium | ✓ | ✓ |
 | Archivo de los últimos 7 días | ✓ | ✓ |
-| Detalle por indicador: componentes del estrés, cuadro completo de tipos, los ocho mercados de futuros y el desglose de señales | | ✓ |
+| Detalle del resto de indicadores: cuadro completo de tipos, los ocho mercados de futuros y el desglose de señales | | ✓ |
 | Archivo de 30 y 90 días | | ✓ |
 
 El bloqueo de Premium está en la app. La API es pública y devuelve la lectura completa a cualquiera
 que la consulte.
+
+## Pensada para quien no es experto
+
+- La primera vez, tres pantallas explican qué es la lectura, cómo leerla y qué no es. Se pueden
+  volver a ver desde «Método».
+- El régimen lleva una frase llana, y cada tarjeta, una nota «¿Qué significa?» que se despliega.
+- «Novedades» dice qué ha cambiado desde la edición anterior y cuándo se espera la siguiente; cada
+  fuente indica cuándo debería llegar su próximo dato.
+- La lectura se puede compartir como texto, siempre con el aviso de que no es asesoramiento.
+- Cuando alguien ha abierto una lectura en cinco días distintos, la app pide una valoración en la
+  App Store, y no vuelve a pedirla hasta cuatro meses después.
 
 ## Requisitos
 
@@ -120,31 +134,46 @@ npm run deploy
 
 Después, compila la app con `EXPO_PUBLIC_API_BASE_URL` apuntando al Worker desplegado.
 
+El mismo Worker sirve las páginas web que pide App Store Connect: `/support` (ayuda y contacto),
+`/privacy` y `/terms`. Para que muestren una dirección de contacto, define `SUPPORT_EMAIL` en
+`wrangler.toml` o en el panel de Cloudflare. La app enlaza a `/support` desde la lectura y desde la
+pantalla de Premium.
+
 ## Antes de TestFlight
 
-- Sustituir el icono y la imagen de arranque de `assets/images`, que siguen siendo los de la
-  plantilla de Expo.
-- Revisar los textos legales de [lib/copy.ts](lib/copy.ts) (términos, privacidad, fuentes y aviso
-  financiero) y publicarlos también en una dirección web: App Store Connect pide el enlace a la
-  política de privacidad y a las condiciones de uso.
-- Rellenar la ficha de privacidad de la App Store con lo que recoge RevenueCat según su
-  documentación.
+La ficha completa para App Store Connect (textos en los dos idiomas, suscripciones, respuestas de
+privacidad y notas para la revisión) está en [docs/app-store.md](docs/app-store.md).
+
+- Desplegar el Worker y definir `SUPPORT_EMAIL`: la revisión de Apple pide una forma de contacto en
+  la página de soporte.
+- Revisar los textos legales de [shared/legal.json](shared/legal.json) (términos, privacidad, fuentes
+  y aviso financiero), que son los que muestran la app y las páginas web. Lo ideal es que los vea
+  un profesional.
+- Decidir si el icono se queda. El de `assets/images` es una propuesta que dibuja
+  [scripts/make-icon.mjs](scripts/make-icon.mjs): se cambia editando sus colores y medidas y
+  ejecutando `npm run icon`.
 - Configurar RevenueCat con la clave real y probar compra, prueba gratis, restauración y
   cancelación con un usuario de pruebas.
-- Declarar el uso de cifrado (`ios.config.usesNonExemptEncryption` en `app.json`) para que TestFlight
-  no lo pregunte en cada subida.
+- Cuando la app tenga página en la tienda, añadir `ios.appStoreUrl` en `app.json`: así el texto que
+  se comparte desde la app lleva el enlace.
 - Probar en un iPhone y en un iPad, en español y en inglés, también en Split View.
+
+`app.json` ya declara que la app solo usa el cifrado del sistema (`usesNonExemptEncryption: false`),
+para que TestFlight no lo pregunte en cada subida.
 
 ## Estructura
 
 ```text
 app/                 pantallas: lectura (index), método, Premium y textos legales
-components/reading/  tarjetas de la lectura: régimen, claves, estrés, tipos, posicionamiento, señales, fuentes
-components/          archivo, barra inferior, marco de pantalla y piezas comunes
-hooks/               carga de la lectura y del archivo, y estado de la suscripción
-lib/                 cliente de la API, caché, formato, textos, idioma y facturación
+components/reading/  tarjetas de la lectura: régimen, novedades, claves, estrés, tipos, posicionamiento, señales, fuentes
+components/          archivo, barra inferior, introducción, marco de pantalla y piezas comunes
+hooks/               carga de la lectura y del archivo, estado de la suscripción y petición de valoración
+lib/                 cliente de la API, caché, formato, textos, idioma, facturación, compartir y enlaces
+shared/              textos legales, que usan tanto la app como el Worker
+scripts/             generador del icono y de la imagen de arranque
 __tests__/           pruebas y lecturas reales capturadas
-backend-cloudflare/  Worker, reglas de cálculo, migraciones y carga inicial
+backend-cloudflare/  Worker, reglas de cálculo, páginas públicas, migraciones y carga inicial
+docs/                ficha de la App Store y mapa de archivos
 ```
 
 Mapa de archivos por tema: [docs/ai_lookup.md](docs/ai_lookup.md).
