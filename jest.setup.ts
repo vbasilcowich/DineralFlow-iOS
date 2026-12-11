@@ -13,6 +13,14 @@ jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-US' }]),
 }));
 
+// The App Store rating prompt. By default the system says it cannot show it.
+jest.mock('expo-store-review', () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  requestReview: jest.fn(async () => undefined),
+  storeUrl: jest.fn(() => null),
+  hasAction: jest.fn(async () => false),
+}));
+
 jest.mock('react-native-purchases', () => {
   const freeCustomerInfo = {
     entitlements: { active: {}, all: {}, verification: 'NOT_REQUESTED' },

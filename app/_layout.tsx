@@ -5,10 +5,12 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FloatingAppDock } from '@/components/floating-app-dock';
+import { WelcomeOverlay } from '@/components/welcome-overlay';
 import { shellPalette } from '@/constants/shell';
 import { MonetizationProvider } from '@/hooks/use-monetization';
 import { LanguageProvider } from '@/lib/language';
 import { purgeLegacyStorage } from '@/lib/legacy-storage';
+import { WelcomeProvider } from '@/lib/welcome';
 
 // A screen opened from a link keeps the reading underneath, so "back" works.
 export const unstable_settings = {
@@ -33,12 +35,15 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme}>
       <LanguageProvider>
         <MonetizationProvider>
-          <View style={styles.appShell}>
-            <View style={styles.navigator}>
-              <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+          <WelcomeProvider>
+            <View style={styles.appShell}>
+              <View style={styles.navigator}>
+                <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+              </View>
+              <FloatingAppDock />
+              <WelcomeOverlay />
             </View>
-            <FloatingAppDock />
-          </View>
+          </WelcomeProvider>
           <StatusBar style="dark" />
         </MonetizationProvider>
       </LanguageProvider>

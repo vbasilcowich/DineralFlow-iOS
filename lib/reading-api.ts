@@ -19,6 +19,8 @@ export type SignalSign = -1 | 0 | 1;
 export type ReadingRegime = {
   key: RegimeKey;
   label: string;
+  // The regime in everyday words.
+  meaning?: string;
   // -100 (risk aversion) to +100 (risk appetite).
   score: number;
   stress_signal: number | null;
@@ -38,6 +40,21 @@ export type ReadingSignal = {
   sign: SignalSign;
   label: string;
   sign_label: string;
+};
+
+// What moved since the edition before this one. The first edition has none.
+export type ReadingChange = {
+  // Date of the edition this one is compared with.
+  since: string;
+  // Score of this edition minus the score of that one.
+  score: number;
+  previous_score: number;
+  // Keys of the sources that brought newer data.
+  new_data: string[];
+  // Signals that now point a different way.
+  signals: { key: string; from: SignalSign; to: SignalSign; label: string; sign_label: string }[];
+  summary: string;
+  notes: string[];
 };
 
 export type ReadingBrief = {
@@ -130,6 +147,8 @@ export type ReadingSource = {
   cadence: string;
   cadence_label: string;
   as_of: string | null;
+  // Date of the edition expected to bring newer data from this source.
+  next_expected?: string | null;
   status: BlockStatus;
 };
 
@@ -148,9 +167,12 @@ export type Reading = {
   origin: ReadingOrigin;
   source_mode: 'live' | 'partial';
   coverage: { available: number; expected: number; ratio: number };
+  // Date on which the next edition is expected.
+  next_edition?: string | null;
   regime: ReadingRegime;
   agreement: { supportive: number; defensive: number; neutral: number; total: number; aligned: number };
   signals: ReadingSignal[];
+  change?: ReadingChange | null;
   brief: ReadingBrief;
   stress: ReadingStress;
   rates: ReadingRates;

@@ -15,12 +15,18 @@ import { createPremiumDriver, renderWithProviders, setEnv } from './support/harn
 const LIVE_API = process.env.DINERALFLOW_LIVE_API?.trim().replace(/\/+$/, '') ?? '';
 const live = LIVE_API ? describe : describe.skip;
 
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+
+  return {
+    useRouter: () => ({ push: jest.fn(), navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
 
 // Text that only reaches the screen when a field the app reads is missing.
 const BROKEN_TEXT = /undefined|NaN|\[object Object\]|\bnull\b/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function visibleTexts(): string[] {
   return screen
@@ -59,6 +65,22 @@ live('app against a running Worker', () => {
     );
     expect(reading.brief.headline.length).toBeGreaterThan(0);
     expect(reading.disclaimer.length).toBeGreaterThan(0);
+
+    // The plain sentence and the dates of what comes next.
+    expect(reading.regime.meaning?.length).toBeGreaterThan(0);
+    expect(reading.next_edition).toMatch(ISO_DATE);
+    expect(reading.next_edition! > reading.edition_date).toBe(true);
+    for (const source of reading.sources) {
+      expect(source.next_expected).toMatch(ISO_DATE);
+      expect(source.next_expected! >= reading.next_edition!).toBe(true);
+    }
+    // An edition stored by an earlier Worker carries no account of what changed.
+    if (reading.change) {
+      expect(reading.change.since < reading.edition_date).toBe(true);
+      expect(reading.change.summary.length).toBeGreaterThan(0);
+      expect(reading.change.notes.length).toBeGreaterThan(0);
+      expect(reading.regime.score - reading.change.previous_score).toBeCloseTo(reading.change.score, 1);
+    }
   });
 
   it.each(['7d', '30d', '90d'] as const)('reads the %s archive, which ends at the latest edition', async (window: HistoryWindow) => {
@@ -92,6 +114,20 @@ live('app against a running Worker', () => {
     }
     for (const source of reading.sources) {
       expect(screen.getByTestId(`source-${source.key}`)).toBeOnTheScreen();
+    }
+
+    expect(screen.getByTestId('regime-meaning')).toHaveTextContent(reading.regime.meaning ?? '');
+    if (reading.change) {
+      const card = screen.getByTestId('change-card');
+      expect(within(card).getByText(reading.change.summary)).toBeOnTheScreen();
+      for (const note of reading.change.notes) {
+        expect(within(card).getByText(note)).toBeOnTheScreen();
+      }
+    }
+    // Every note unfolded, so that its text is read below as well.
+    for (const note of ['explain-hero', 'explain-stress', 'explain-rates', 'explain-flows']) {
+      fireEvent.press(screen.getByTestId(note));
+      expect(screen.getByTestId(`${note}-body`)).toBeOnTheScreen();
     }
 
     // The longest window too, with every edition listed.

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Explainer } from '@/components/explainer';
 import { DataRow, RowGroup } from '@/components/reading/data-row';
 import { describePercentile, PercentileBar } from '@/components/reading/scales';
 import { Pill, SectionCard } from '@/components/shell';
@@ -87,6 +88,8 @@ export function RatesCard({ rates, showDetail }: RatesCardProps) {
           </RowGroup>
         </>
       ) : null}
+
+      <Explainer paragraphs={copy.explain.rates} testID="explain-rates" />
     </SectionCard>
   );
 }

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Explainer } from '@/components/explainer';
 import { describePercentile, PercentileBar } from '@/components/reading/scales';
 import { Pill, SectionCard } from '@/components/shell';
 import { shellPalette } from '@/constants/shell';
@@ -83,6 +84,8 @@ export function FlowsCard({ reading, showDetail }: FlowsCardProps) {
           ))}
         </View>
       ) : null}
+
+      <Explainer paragraphs={copy.explain.flows} testID="explain-flows" />
     </SectionCard>
   );
 }

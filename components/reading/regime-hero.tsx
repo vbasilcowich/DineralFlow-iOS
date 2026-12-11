@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Explainer } from '@/components/explainer';
 import { ScoreScale } from '@/components/reading/scales';
 import { Pill } from '@/components/shell';
 import { regimePalette, shellPalette } from '@/constants/shell';
@@ -23,6 +24,11 @@ export function RegimeHero({ reading }: { reading: Reading }) {
         {regime.label}
       </Text>
       <Text style={styles.headline}>{reading.brief.headline}</Text>
+      {regime.meaning ? (
+        <Text style={styles.meaning} testID="regime-meaning">
+          {regime.meaning}
+        </Text>
+      ) : null}
 
       <View style={styles.scoreBlock}>
         <View style={styles.scoreRow}>
@@ -65,6 +71,8 @@ export function RegimeHero({ reading }: { reading: Reading }) {
         {reading.source_mode === 'partial' ? <Pill label={copy.hero.partial} onDark /> : null}
         {reading.origin === 'reconstructed' ? <Pill label={copy.hero.reconstructed} onDark /> : null}
       </View>
+
+      <Explainer paragraphs={copy.explain.hero} onDark testID="explain-hero" />
     </View>
   );
 }
@@ -108,6 +116,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     fontWeight: '600',
+  },
+  meaning: {
+    color: SOFT_TEXT,
+    fontSize: 15.5,
+    lineHeight: 22,
   },
   scoreBlock: {
     gap: 10,

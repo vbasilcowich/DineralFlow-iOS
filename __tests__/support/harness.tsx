@@ -22,6 +22,9 @@ import readingEs from '../fixtures/reading.es.json';
 
 // Payloads captured from the Worker running against the live public sources
 // (edition of 11 December 2026). They are the contract the app is tested on.
+// The blocks the Worker gained later (the plain sentence, what changed and the
+// expected dates) were rebuilt for that same edition from its stored inputs,
+// with the Worker's own code, and checked to leave every other field as it was.
 export const READING_ES = readingEs as unknown as Reading;
 export const READING_EN = readingEn as unknown as Reading;
 export const HISTORY_7D_ES = history7dEs as unknown as ReadingHistory;

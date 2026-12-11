@@ -108,6 +108,56 @@ describe('interface copy', () => {
     expect(everything).not.toMatch(/sign in|log in|iniciar sesión|regístrate|contraseña|password/i);
   });
 
+  it('never tells the reader what to do with their money', () => {
+    const everything = [...collectStrings(COPY.en), ...collectStrings(COPY.es)].join('\n');
+
+    expect(everything).not.toMatch(/\byou should\b|\bwe recommend\b|\bbuy now\b|\bsell now\b/i);
+    expect(everything).not.toMatch(/\bdeber[ií]as\b|\bdebes\b|\brecomendamos\b|\bte recomend|\bcompra ya\b|\bvende ya\b/i);
+    // Every plain-language note says what the data shows, and the first one
+    // also says what it is not.
+    for (const language of ['en', 'es'] as const) {
+      expect(COPY[language].explain.hero.join(' ')).toMatch(/not a recommendation|ni es una recomendación/);
+      expect(COPY[language].welcome.pages[2].body).toMatch(/not investment advice|No es asesoramiento de inversión/);
+    }
+  });
+
+  it('explains every card in three short paragraphs and introduces the app in three pages', () => {
+    for (const language of ['en', 'es'] as const) {
+      const { explain, welcome } = COPY[language];
+
+      for (const card of ['hero', 'stress', 'rates', 'flows'] as const) {
+        expect(explain[card]).toHaveLength(3);
+        for (const paragraph of explain[card]) {
+          expect(paragraph.length).toBeLessThan(220);
+        }
+      }
+      expect(welcome.pages).toHaveLength(3);
+      for (const page of welcome.pages) {
+        expect(page.title.length).toBeLessThan(30);
+        expect(page.body.length).toBeLessThan(200);
+      }
+    }
+
+    expect(COPY.es.welcome.step(2, 3)).toBe('Paso 2 de 3');
+    expect(COPY.en.welcome.step(2, 3)).toBe('Step 2 of 3');
+    expect(COPY.es.share.title('11 de diciembre')).toBe('Lectura del mercado · 11 de diciembre');
+    expect(COPY.es.share.regime('Lectura mixta', '+9')).toBe('Lectura mixta (puntuación +9)');
+    expect(COPY.en.share.regime('Mixed reading', '+9')).toBe('Mixed reading (score +9)');
+    expect(COPY.es.change.next('12 de diciembre')).toBe('Próxima edición prevista: 12 de diciembre');
+    expect(COPY.en.sources.next('December 12')).toBe('Next data expected: December 12');
+  });
+
+  it('offers under Premium only what is not already open', () => {
+    for (const language of ['en', 'es'] as const) {
+      const { locked, paywall, stress } = COPY[language];
+
+      expect(locked.indicator_detail.body).not.toMatch(/stress components|componentes del estrés/i);
+      expect(locked.indicator_detail.body).toMatch(/sample|muestra/);
+      expect(paywall.stillFree).toMatch(/stress detail|detalle del estrés/);
+      expect(stress.sample).toMatch(/Premium/);
+    }
+  });
+
   it('agrees in number', () => {
     expect(COPY.en.hero.agreement(1, 8)).toBe('1 of 8 signals points the same way');
     expect(COPY.en.hero.agreement(5, 8)).toBe('5 of 8 signals point the same way');

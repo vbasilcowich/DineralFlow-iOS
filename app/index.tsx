@@ -3,6 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 
 import { HistoryPanel } from '@/components/history-panel';
 import { BriefCard } from '@/components/reading/brief-card';
+import { ChangeCard } from '@/components/reading/change-card';
 import { FlowsCard } from '@/components/reading/flows-card';
 import { PremiumLock } from '@/components/reading/premium-lock';
 import { RatesCard } from '@/components/reading/rates-card';
@@ -12,13 +13,16 @@ import { SourcesCard } from '@/components/reading/sources-card';
 import { StressCard } from '@/components/reading/stress-card';
 import { Columns, Screen } from '@/components/screen';
 import { ActionButton, Notice } from '@/components/shell';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { shellPalette } from '@/constants/shell';
 import { useMonetization } from '@/hooks/use-monetization';
 import { useReading } from '@/hooks/use-reading';
+import { useReviewPrompt } from '@/hooks/use-review-prompt';
 import { messageForCode, useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';
 import type { PremiumFeature } from '@/lib/monetization';
 import { daysSince, formatClockTime, formatLocalDate, formatLongDate } from '@/lib/reading-format';
+import { shareReading } from '@/lib/share';
 
 // Editions come out on most working days. One older than this means the
 // publishing job has stopped, and the reader should know.
@@ -38,6 +42,7 @@ export default function HomeScreen() {
   const openPaywall = (feature: PremiumFeature) => {
     router.push({ pathname: '/paywall', params: { feature } });
   };
+  useReviewPrompt(reading ? state.receivedAt : null);
 
   return (
     <Screen
@@ -49,9 +54,23 @@ export default function HomeScreen() {
         />
       }>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {copy.home.title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {copy.home.title}
+          </Text>
+          {reading ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.share.label}
+              accessibilityHint={copy.share.hint}
+              onPress={() => void shareReading(reading, copy, language)}
+              hitSlop={8}
+              style={({ pressed }) => [styles.share, pressed && styles.linkPressed]}
+              testID="home-share">
+              <IconSymbol name="square.and.arrow.up" size={20} color={shellPalette.accentStrong} />
+            </Pressable>
+          ) : null}
+        </View>
         {reading ? (
           <Text style={styles.subtitle} testID="home-edition">
             {copy.home.edition(formatLongDate(reading.edition_date, language))} ·{' '}
@@ -108,6 +127,7 @@ export default function HomeScreen() {
           primary={
             <>
               <RegimeHero reading={reading} />
+              <ChangeCard reading={reading} />
               <BriefCard reading={reading} />
               <HistoryPanel
                 latestEdition={reading.edition_date}
@@ -118,7 +138,8 @@ export default function HomeScreen() {
           }
           secondary={
             <>
-              <StressCard stress={reading.stress} showDetail={showDetail} />
+              {/* The stress detail is open to everyone, as a sample of Premium. */}
+              <StressCard stress={reading.stress} sample={showLocks} />
               <RatesCard rates={reading.rates} showDetail={showDetail} />
               <FlowsCard reading={reading} showDetail={showDetail} />
               {showDetail ? <SignalsCard reading={reading} /> : null}
@@ -164,11 +185,28 @@ const styles = StyleSheet.create({
   header: {
     gap: 4,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   title: {
+    flex: 1,
     color: shellPalette.text,
     fontSize: 30,
     lineHeight: 35,
     fontWeight: '900',
+  },
+  share: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: shellPalette.panel,
+    borderWidth: 1,
+    borderColor: shellPalette.border,
   },
   subtitle: {
     color: shellPalette.textSoft,

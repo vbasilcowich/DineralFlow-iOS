@@ -45,6 +45,61 @@ const en = {
     legalSources: 'Sources',
     methodLink: 'How the reading is calculated',
   },
+  share: {
+    label: 'Share',
+    hint: 'Opens the share sheet with a summary of this reading',
+    title: (date: string) => `Market reading · ${date}`,
+    regime: (label: string, score: string) => `${label} (score ${score})`,
+  },
+  welcome: {
+    skip: 'Skip',
+    next: 'Next',
+    start: 'Start',
+    step: (current: number, total: number) => `Step ${current} of ${total}`,
+    replay: 'See the introduction again',
+    pages: [
+      {
+        title: 'One reading a day',
+        body: 'DineralFlow sums up what official public data shows about the mood of the markets: are investors taking risk or seeking protection?',
+      },
+      {
+        title: 'How to read it',
+        body: 'A label, a score from −100 to +100 and the signals behind it. On every card, “What does this mean?” explains it in plain words.',
+      },
+      {
+        title: 'What it is not',
+        body: 'It is not investment advice and it does not predict prices. The data is official and arrives a few days late. The daily reading is free; Premium adds more detail.',
+      },
+    ],
+  },
+  explain: {
+    show: 'What does this mean?',
+    hide: 'Hide the explanation',
+    hero: [
+      'The score sums up eight signals in one figure, from −100 to +100. The higher it is, the more willing investors are to take risk; the lower it is, the more they seek protection.',
+      'The regime is the label for that figure: risk appetite, risk aversion or a mixed reading. Small moves do not change it.',
+      'It describes what public data already shows. It does not predict prices and it is not a recommendation.',
+    ],
+    stress: [
+      'Financial stress measures strain in the markets: how hard it is to borrow, how much prices swing and how much investors crowd into safe assets.',
+      'When stress is low, investors are usually more willing to take risk. When it rises quickly, they usually protect themselves.',
+      'The index is calculated every day by the Office of Financial Research, part of the US Treasury.',
+    ],
+    rates: [
+      'The yield of a Treasury bond is the interest the US government pays to borrow. It is the reference for mortgages and loans, and for valuing every other investment.',
+      'When yields rise, borrowing costs more and safe bonds compete with riskier investments.',
+      'When the 2-year bond yields more than the 10-year one, the curve is said to be inverted. That has come before several US recessions.',
+    ],
+    flows: [
+      'A future is a contract to buy or sell something later at a price agreed today. Every week the CFTC publishes how many contracts funds hold on each side.',
+      'The net position is what they have bought minus what they have sold. If it rises, funds are betting more on that market; if it falls, less.',
+      'Money moving into equities points to risk appetite. Money moving into Treasuries, the dollar or gold points to caution.',
+    ],
+  },
+  change: {
+    eyebrow: 'What is new',
+    next: (date: string) => `Next edition expected: ${date}`,
+  },
   loadErrors: {
     network_error: 'The server could not be reached. Check your internet connection and try again.',
     timeout: 'The server took too long to respond. Try again in a moment.',
@@ -99,6 +154,7 @@ const en = {
     components: 'Components',
     componentsNote: 'Latest value and change over one month.',
     regions: 'By region',
+    sample: 'Sample of Premium detail',
   },
   rates: {
     eyebrow: 'US interest rates',
@@ -132,7 +188,7 @@ const en = {
   locked: {
     indicator_detail: {
       title: 'Indicator detail',
-      body: 'Stress components, the full rate picture, all eight futures markets and the signal breakdown.',
+      body: 'The full rate picture, all eight futures markets and the signal breakdown, in the same depth as the stress detail, which is open as a sample.',
     },
     full_archive: {
       title: 'Full archive',
@@ -165,6 +221,7 @@ const en = {
     eyebrow: 'Sources',
     title: 'Public, official data',
     latest: (date: string) => `Latest data: ${date}`,
+    next: (date: string) => `Next data expected: ${date}`,
     openHint: 'Opens the source in the browser',
   },
   method: {
@@ -217,6 +274,7 @@ const en = {
         paragraphs: [
           'The data arrives late: stress by two business days and positioning by up to a week. The reading describes the recent past, not this minute.',
           'An edition never changes once published. Editions marked as reconstructed were calculated afterwards, using only the data that had already been published on their date.',
+          'The dates given for the next edition and the next data follow the usual schedule of each source and ignore US public holidays, so they can be off by a day.',
         ],
       },
     ],
@@ -225,7 +283,7 @@ const en = {
     title: 'DineralFlow Premium',
     subtitle: 'More detail on the same reading. No ads and no account to create.',
     includes: 'What Premium adds',
-    stillFree: 'The daily reading, its key points and the sources stay free.',
+    stillFree: 'The daily reading, its key points, the stress detail and the sources stay free.',
     plans: 'Plans',
     planNames: { annual: 'Annual', monthly: 'Monthly' } as Record<SubscriptionPlan, string>,
     price: (plan: SubscriptionPlan, price: string) => (plan === 'annual' ? `${price} per year` : `${price} per month`),
@@ -355,6 +413,61 @@ const es: AppCopy = {
     legalSources: 'Fuentes',
     methodLink: 'Cómo se calcula la lectura',
   },
+  share: {
+    label: 'Compartir',
+    hint: 'Abre el menú de compartir con un resumen de esta lectura',
+    title: (date) => `Lectura del mercado · ${date}`,
+    regime: (label, score) => `${label} (puntuación ${score})`,
+  },
+  welcome: {
+    skip: 'Saltar',
+    next: 'Siguiente',
+    start: 'Empezar',
+    step: (current, total) => `Paso ${current} de ${total}`,
+    replay: 'Ver la introducción otra vez',
+    pages: [
+      {
+        title: 'Una lectura al día',
+        body: 'DineralFlow resume lo que muestran los datos públicos oficiales sobre el ánimo de los mercados: ¿los inversores asumen riesgo o buscan protección?',
+      },
+      {
+        title: 'Cómo leerla',
+        body: 'Una etiqueta, una puntuación de −100 a +100 y las señales que la explican. En cada tarjeta, «¿Qué significa?» lo cuenta con palabras sencillas.',
+      },
+      {
+        title: 'Lo que no es',
+        body: 'No es asesoramiento de inversión ni predice precios. Los datos son oficiales y llegan con unos días de retraso. La lectura diaria es gratis; Premium añade más detalle.',
+      },
+    ],
+  },
+  explain: {
+    show: '¿Qué significa?',
+    hide: 'Ocultar la explicación',
+    hero: [
+      'La puntuación resume ocho señales en una cifra, de −100 a +100. Cuanto más alta, más dispuestos están los inversores a asumir riesgo; cuanto más baja, más buscan protegerse.',
+      'El régimen es la etiqueta de esa cifra: apetito por el riesgo, aversión al riesgo o lectura mixta. Los movimientos pequeños no la cambian.',
+      'Describe lo que ya muestran los datos públicos. No predice precios ni es una recomendación.',
+    ],
+    stress: [
+      'El estrés financiero mide la tensión en los mercados: lo difícil que es financiarse, cuánto oscilan los precios y cuánto se refugian los inversores en activos seguros.',
+      'Con poco estrés, los inversores suelen estar más dispuestos a asumir riesgo. Cuando sube deprisa, suelen protegerse.',
+      'El índice lo calcula cada día la Office of Financial Research, que depende del Tesoro de EE. UU.',
+    ],
+    rates: [
+      'El rendimiento de un bono del Tesoro es el interés que paga el Estado de EE. UU. por financiarse. Sirve de referencia para hipotecas y préstamos, y para valorar el resto de inversiones.',
+      'Cuando los rendimientos suben, financiarse cuesta más y los bonos seguros compiten con las inversiones de más riesgo.',
+      'Cuando el bono a 2 años rinde más que el de 10, se dice que la curva está invertida. Ha ocurrido antes de varias recesiones en EE. UU.',
+    ],
+    flows: [
+      'Un futuro es un contrato para comprar o vender algo más adelante a un precio acordado hoy. Cada semana, la CFTC publica cuántos contratos tienen los fondos en cada lado.',
+      'La posición neta es lo que han comprado menos lo que han vendido. Si sube, los fondos apuestan más por ese mercado; si baja, menos.',
+      'El dinero que entra en bolsa apunta al apetito por el riesgo. El que entra en bonos del Tesoro, en el dólar o en el oro apunta a la cautela.',
+    ],
+  },
+  change: {
+    eyebrow: 'Novedades',
+    next: (date) => `Próxima edición prevista: ${date}`,
+  },
   loadErrors: {
     network_error: 'No hay conexión con el servidor. Comprueba tu conexión a internet y vuelve a intentarlo.',
     timeout: 'El servidor ha tardado demasiado en responder. Vuelve a intentarlo en un momento.',
@@ -410,6 +523,7 @@ const es: AppCopy = {
     components: 'Componentes',
     componentsNote: 'Último valor y cambio en un mes.',
     regions: 'Por región',
+    sample: 'Muestra del detalle Premium',
   },
   rates: {
     eyebrow: 'Tipos de interés de EE. UU.',
@@ -443,7 +557,7 @@ const es: AppCopy = {
   locked: {
     indicator_detail: {
       title: 'Detalle por indicador',
-      body: 'Componentes del estrés, el cuadro completo de tipos, los ocho mercados de futuros y el desglose de señales.',
+      body: 'El cuadro completo de tipos, los ocho mercados de futuros y el desglose de señales, con el mismo detalle que el del estrés, que está abierto como muestra.',
     },
     full_archive: {
       title: 'Archivo completo',
@@ -476,6 +590,7 @@ const es: AppCopy = {
     eyebrow: 'Fuentes',
     title: 'Datos públicos y oficiales',
     latest: (date) => `Último dato: ${date}`,
+    next: (date) => `Próximo dato previsto: ${date}`,
     openHint: 'Abre la fuente en el navegador',
   },
   method: {
@@ -528,6 +643,7 @@ const es: AppCopy = {
         paragraphs: [
           'Los datos llegan con retraso: el estrés, dos días hábiles; el posicionamiento, hasta una semana. La lectura describe el pasado reciente, no este minuto.',
           'Una edición no cambia una vez publicada. Las marcadas como reconstruidas se calcularon después, solo con los datos que ya estaban publicados en su fecha.',
+          'Las fechas previstas para la próxima edición y los próximos datos siguen el calendario habitual de cada fuente y no tienen en cuenta los festivos de EE. UU., así que pueden variar un día.',
         ],
       },
     ],
@@ -536,7 +652,7 @@ const es: AppCopy = {
     title: 'DineralFlow Premium',
     subtitle: 'Más detalle sobre la misma lectura. Sin anuncios y sin crear una cuenta.',
     includes: 'Qué añade Premium',
-    stillFree: 'La lectura diaria, sus claves y las fuentes siguen siendo gratis.',
+    stillFree: 'La lectura diaria, sus claves, el detalle del estrés y las fuentes siguen siendo gratis.',
     plans: 'Planes',
     planNames: { annual: 'Anual', monthly: 'Mensual' },
     price: (plan, price) => (plan === 'annual' ? `${price} al año` : `${price} al mes`),

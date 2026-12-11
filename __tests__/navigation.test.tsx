@@ -1,7 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import * as StoreReview from 'expo-store-review';
 
+import { REVIEW_PROMPT_DELAY_MS } from '@/hooks/use-review-prompt';
 import { COPY } from '@/lib/copy';
+import { REVIEW_STORAGE_KEY } from '@/lib/review-prompt';
+import { WELCOME_STORAGE_KEY } from '@/lib/welcome';
 
 import { API_BASE_URL, mockApi, requestedUrls, setEnv, type FetchMock } from './support/harness';
 
@@ -13,7 +17,12 @@ import { API_BASE_URL, mockApi, requestedUrls, setEnv, type FetchMock } from './
 type App = ReturnType<typeof renderRouter> & { api: FetchMock };
 type Element = ReturnType<typeof screen.getByTestId>;
 
-async function openApp(initialUrl = '/'): Promise<App> {
+// Opens the app as someone who has used it before. `firstLaunch` opens it as
+// a new reader, who gets the introduction first.
+async function openApp(initialUrl = '/', { firstLaunch = false } = {}): Promise<App> {
+  if (!firstLaunch) {
+    await AsyncStorage.setItem(WELCOME_STORAGE_KEY, '2026-12-01T09:00:00.000Z');
+  }
   const api = mockApi();
   const app = renderRouter('./app', { initialUrl });
   await act(async () => {});
@@ -262,4 +271,161 @@ describe('navigation', () => {
       expect(screen.getByTestId('dock-home-button')).toBeSelected();
     },
   );
+
+  describe('the introduction', () => {
+    const { welcome } = COPY.en;
+
+    it('walks a new reader through three pages and then shows the reading', async () => {
+      const app = await openApp('/', { firstLaunch: true });
+
+      expect(screen.getByTestId('welcome')).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: welcome.pages[0].title })).toBeOnTheScreen();
+      expect(screen.getByText(welcome.pages[0].body)).toBeOnTheScreen();
+      expect(screen.getByLabelText('Step 1 of 3')).toBeOnTheScreen();
+      // While it is up, the app underneath cannot be reached.
+      expect(screen.queryByTestId('regime-hero')).toBeNull();
+      expect(screen.queryByTestId('dock-home-button')).toBeNull();
+
+      await press(screen.getByRole('button', { name: welcome.next }));
+      expect(screen.getByRole('header', { name: welcome.pages[1].title })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Step 2 of 3')).toBeOnTheScreen();
+
+      await press(screen.getByRole('button', { name: welcome.next }));
+      expect(screen.getByRole('header', { name: welcome.pages[2].title })).toBeOnTheScreen();
+      expect(screen.getByText(welcome.pages[2].body)).toBeOnTheScreen();
+      // The last page starts the app and has nothing left to skip.
+      expect(screen.queryByRole('button', { name: welcome.skip })).toBeNull();
+      expect(screen.queryByRole('button', { name: welcome.next })).toBeNull();
+
+      await press(screen.getByRole('button', { name: welcome.start }));
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(await screen.findByTestId('regime-hero')).toBeOnTheScreen();
+      expect(screen.getByTestId('dock-home-button')).toBeSelected();
+      expect(openScreens(app)).toEqual(['index']);
+      expect(await AsyncStorage.getItem(WELCOME_STORAGE_KEY)).toEqual(expect.any(String));
+    });
+
+    it('is shown only once', async () => {
+      const first = await openApp('/', { firstLaunch: true });
+      await press(screen.getByRole('button', { name: welcome.skip }));
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(await screen.findByTestId('regime-hero')).toBeOnTheScreen();
+      first.unmount();
+
+      // The next time the app is opened it goes straight to the reading.
+      await openApp('/', { firstLaunch: true });
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(await screen.findByTestId('regime-hero')).toBeOnTheScreen();
+    });
+
+    it('is not shown to someone who has already used the app', async () => {
+      await openApp();
+
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(screen.queryByTestId('welcome-pending')).toBeNull();
+      expect(await screen.findByTestId('regime-hero')).toBeOnTheScreen();
+    });
+
+    it('follows the language of the phone', async () => {
+      const { getLocales } = jest.requireMock('expo-localization') as { getLocales: jest.Mock };
+      getLocales.mockReturnValueOnce([{ languageCode: 'es', languageTag: 'es-ES' }]);
+      await openApp('/', { firstLaunch: true });
+
+      expect(screen.getByRole('header', { name: COPY.es.welcome.pages[0].title })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: COPY.es.welcome.next })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: COPY.es.welcome.skip })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Paso 1 de 3')).toBeOnTheScreen();
+    });
+
+    it('keeps the page a link asked for underneath', async () => {
+      const app = await openApp('/legal/privacy', { firstLaunch: true });
+
+      expect(screen.getByTestId('welcome')).toBeOnTheScreen();
+      await press(screen.getByRole('button', { name: welcome.skip }));
+
+      expect(app.getPathname()).toBe('/legal/privacy');
+      expect(openScreens(app)).toEqual(['index', 'legal/privacy']);
+      expect(screen.getByRole('header', { name: COPY.en.legal.privacy.title })).toBeOnTheScreen();
+    });
+
+    it('can be opened again from the method page, starting at the first page', async () => {
+      const app = await openApp();
+      await pressDock('method');
+
+      await press(screen.getByRole('button', { name: welcome.replay }));
+      expect(screen.getByTestId('welcome')).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: welcome.pages[0].title })).toBeOnTheScreen();
+      await press(screen.getByRole('button', { name: welcome.next }));
+      await press(screen.getByRole('button', { name: welcome.skip }));
+
+      // Closing it leaves the reader where they were.
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(app.getPathname()).toBe('/method');
+      expect(openScreens(app)).toEqual(['index', 'method']);
+
+      await press(screen.getByRole('button', { name: welcome.replay }));
+      expect(screen.getByRole('header', { name: welcome.pages[0].title })).toBeOnTheScreen();
+    });
+  });
+
+  describe('the rating prompt', () => {
+    const isAvailable = StoreReview.isAvailableAsync as jest.Mock;
+    const requestReview = StoreReview.requestReview as jest.Mock;
+
+    // Lets the pending storage reads finish, then moves the clock.
+    async function wait(milliseconds: number) {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(milliseconds);
+      });
+    }
+
+    beforeEach(async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-11T13:00:00Z') });
+      isAvailable.mockResolvedValue(true);
+      // A reader who has opened a reading on four earlier days.
+      await AsyncStorage.setItem(
+        REVIEW_STORAGE_KEY,
+        JSON.stringify({ days: ['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-10'], askedAt: null }),
+      );
+    });
+
+    afterEach(() => {
+      isAvailable.mockResolvedValue(false);
+    });
+
+    it('never comes up over another page, and waits for the reader to be back on the reading', async () => {
+      const app = await openApp();
+      await wait(1000);
+      expect(screen.getByTestId('regime-hero')).toBeOnTheScreen();
+
+      // Off to the subscription page before the prompt was due.
+      await pressDock('premium');
+      expect(app.getPathname()).toBe('/paywall');
+      await wait(REVIEW_PROMPT_DELAY_MS * 3);
+      expect(requestReview).not.toHaveBeenCalled();
+
+      // Back on the reading, it comes a few seconds later.
+      await pressBack();
+      expect(app.getPathname()).toBe('/');
+      await wait(REVIEW_PROMPT_DELAY_MS - 100);
+      expect(requestReview).not.toHaveBeenCalled();
+      await wait(200);
+      expect(requestReview).toHaveBeenCalledTimes(1);
+    });
+
+    it('comes up for a reader who stays on the reading', async () => {
+      await openApp();
+      await wait(REVIEW_PROMPT_DELAY_MS + 1000);
+
+      expect(requestReview).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not asked of a reader who opens the app on another page', async () => {
+      const app = await openApp('/method');
+      await wait(REVIEW_PROMPT_DELAY_MS * 3);
+
+      expect(app.getPathname()).toBe('/method');
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+  });
 });

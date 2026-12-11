@@ -2,14 +2,16 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
 import { Screen } from '@/components/screen';
-import { SectionCard } from '@/components/shell';
+import { ActionButton, SectionCard } from '@/components/shell';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
+import { useWelcome } from '@/lib/welcome';
 
 // Explains, in plain words, how a reading is calculated. Free for everyone:
 // the method is part of why the reading can be trusted.
 export default function MethodScreen() {
   const copy = useCopy();
+  const welcome = useWelcome();
 
   return (
     <Screen readingWidth>
@@ -31,6 +33,8 @@ export default function MethodScreen() {
           ))}
         </SectionCard>
       ))}
+
+      <ActionButton label={copy.welcome.replay} onPress={welcome.open} testID="method-replay-intro" />
     </Screen>
   );
 }

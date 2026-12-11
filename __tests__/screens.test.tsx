@@ -53,6 +53,15 @@ describe('screens', () => {
   });
 
   describe('method', () => {
+    it.each(['es', 'en'] as const)('offers the introduction again in %s', (language) => {
+      renderIn(language, <MethodScreen />);
+
+      expect(screen.getByRole('button', { name: COPY[language].welcome.replay })).toBeOnTheScreen();
+      // Outside the app shell there is no introduction to open: nothing happens.
+      fireEvent.press(screen.getByTestId('method-replay-intro'));
+      expect(screen.queryByTestId('welcome')).toBeNull();
+    });
+
     it.each(['es', 'en'] as const)('explains every step of the calculation in %s', (language) => {
       renderIn(language, <MethodScreen />);
       const { method } = COPY[language];

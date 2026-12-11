@@ -1,12 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import * as StoreReview from 'expo-store-review';
+import { Share } from 'react-native';
 
 import HomeScreen from '@/app/index';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { REVIEW_PROMPT_DELAY_MS } from '@/hooks/use-review-prompt';
+import { COPY } from '@/lib/copy';
+import type { Reading } from '@/lib/reading-api';
 import { writeReadingCache } from '@/lib/reading-cache';
+import { REVIEW_STORAGE_KEY } from '@/lib/review-prompt';
 
 import {
   API_BASE_URL,
+  captureAppState,
   createFakeDriver,
   createPremiumDriver,
   freezeClock,
@@ -26,9 +33,15 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 
-jest.mock('expo-router', () => ({
-  useRouter: () => mockRouter,
-}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+
+  return {
+    useRouter: () => mockRouter,
+    // Rendered on its own, the screen is always the one in front.
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
 
 const NBSP = ' ';
 const MINUS = '−';
@@ -119,21 +132,38 @@ describe('home screen', () => {
     expect(screen.queryAllByText('Sin dirección clara')).toHaveLength(0);
   });
 
-  it('keeps the detail of each indicator for Premium and says so once', async () => {
+  it('keeps the detail of rates, positioning and signals for Premium and says so once', async () => {
     mockApi();
     renderWithProviders(<HomeScreen />, { language: 'es', driver: createFakeDriver() });
 
     await screen.findByTestId('regime-hero');
     const lock = await screen.findByTestId('premium-lock-indicator_detail');
     expect(within(lock).getByText('Detalle por indicador')).toBeOnTheScreen();
+    expect(within(lock).getByText(COPY.es.locked.indicator_detail.body)).toBeOnTheScreen();
 
     expect(screen.queryByTestId('signals-card')).toBeNull();
     expect(screen.queryByTestId('flow-us_equities')).toBeNull();
-    expect(screen.queryByText('Componentes')).toBeNull();
     expect(screen.queryByText('Rendimiento real a 10 años')).toBeNull();
 
     fireEvent.press(screen.getByTestId('premium-lock-indicator_detail-cta'));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/paywall', params: { feature: 'indicator_detail' } });
+  });
+
+  it('opens the stress detail to everyone, marked as a sample of Premium', async () => {
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language: 'es', driver: createFakeDriver() });
+
+    await screen.findByTestId('premium-lock-indicator_detail');
+    const stress = screen.getByTestId('stress-card');
+    expect(within(stress).getByText('Muestra del detalle Premium')).toBeOnTheScreen();
+    expect(within(stress).getByText('Último valor')).toBeOnTheScreen();
+    expect(within(stress).getByText('Componentes')).toBeOnTheScreen();
+    expect(within(stress).getByText('Volatilidad')).toBeOnTheScreen();
+    expect(within(stress).getByText('Por región')).toBeOnTheScreen();
+    expect(within(stress).getByText('Estados Unidos')).toBeOnTheScreen();
+    // What the lock offers is the rest, not what is already open.
+    expect(COPY.es.locked.indicator_detail.body).not.toMatch(/componentes/i);
+    expect(COPY.es.locked.indicator_detail.body).toMatch(/abierto como muestra/);
   });
 
   it('shows every indicator in full to a subscriber', async () => {
@@ -160,6 +190,8 @@ describe('home screen', () => {
     expect(within(stress).getByText('Componentes')).toBeOnTheScreen();
     expect(within(stress).getByText('Volatilidad')).toBeOnTheScreen();
     expect(within(stress).getByText('Estados Unidos')).toBeOnTheScreen();
+    // To a subscriber nothing is a sample.
+    expect(screen.queryByText('Muestra del detalle Premium')).toBeNull();
 
     const rates = screen.getByTestId('rates-card');
     expect(within(rates).getByText('Rendimiento real a 10 años')).toBeOnTheScreen();
@@ -176,6 +208,283 @@ describe('home screen', () => {
     await screen.findByTestId('regime-hero');
     expect(screen.queryByTestId('premium-lock-indicator_detail')).toBeNull();
     expect(screen.queryByTestId('signals-card')).toBeNull();
+    // The stress detail is there, with no mention of Premium yet.
+    expect(within(screen.getByTestId('stress-card')).getByText('Componentes')).toBeOnTheScreen();
+    expect(screen.queryByText('Muestra del detalle Premium')).toBeNull();
+  });
+
+  it('says what the regime means in plain words and explains each card on request', async () => {
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+
+    const hero = await screen.findByTestId('regime-hero');
+    expect(screen.getByTestId('regime-meaning')).toHaveTextContent(
+      'Los datos no se decantan: parte del dinero busca rentabilidad y parte busca seguridad.',
+    );
+    expect(within(hero).getByText(READING_ES.regime.meaning as string)).toBeOnTheScreen();
+
+    for (const card of ['hero', 'stress', 'rates', 'flows'] as const) {
+      const toggle = screen.getByTestId(`explain-${card}`);
+      // Folded until asked for.
+      expect(toggle).toHaveTextContent('¿Qué significa?');
+      expect(toggle).toBeCollapsed();
+      expect(screen.queryByTestId(`explain-${card}-body`)).toBeNull();
+
+      fireEvent.press(toggle);
+      expect(toggle).toHaveTextContent('Ocultar la explicación');
+      expect(toggle).toBeExpanded();
+      const body = screen.getByTestId(`explain-${card}-body`);
+      for (const paragraph of COPY.es.explain[card]) {
+        expect(within(body).getByText(paragraph)).toBeOnTheScreen();
+      }
+
+      fireEvent.press(toggle);
+      expect(screen.queryByTestId(`explain-${card}-body`)).toBeNull();
+    }
+  });
+
+  it('says what changed since the previous edition and when the next one is expected', async () => {
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+
+    const card = await screen.findByTestId('change-card');
+    expect(within(card).getByText('Novedades')).toBeOnTheScreen();
+    expect(
+      within(card).getByText('Desde la edición del 10 de diciembre, la puntuación baja 4,2 puntos, de +12,9 a +8,7.'),
+    ).toBeOnTheScreen();
+    expect(
+      within(card).getByText('Cambia de sentido una señal. Ahora apunta a la cautela: el nivel de estrés.'),
+    ).toBeOnTheScreen();
+    expect(
+      within(card).getByText('Datos nuevos: estrés financiero (8 de diciembre) y tipos del Tesoro (10 de diciembre).'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('next-edition')).toHaveTextContent('Próxima edición prevista: 12 de diciembre');
+
+    for (const source of ['ofr', 'treasury', 'cftc']) {
+      expect(within(screen.getByTestId(`source-${source}`)).getByText('Próximo dato previsto: 12 de diciembre'))
+        .toBeOnTheScreen();
+    }
+  });
+
+  it('says the same in English', async () => {
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language: 'en' });
+
+    const card = await screen.findByTestId('change-card');
+    expect(within(card).getByText('What is new')).toBeOnTheScreen();
+    expect(
+      within(card).getByText('Since the December 10 edition, the score is down 4.2 points, from +12.9 to +8.7.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('next-edition')).toHaveTextContent('Next edition expected: December 12');
+    expect(within(screen.getByTestId('source-cftc')).getByText('Next data expected: December 12')).toBeOnTheScreen();
+    expect(screen.getByTestId('regime-meaning')).toHaveTextContent(READING_EN.regime.meaning as string);
+  });
+
+  it('does not announce as still to come a date that has already passed', async () => {
+    // Two days later the same edition is still the latest one.
+    freezeClock(new Date('2026-12-13T13:00:00Z'));
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+
+    const card = await screen.findByTestId('change-card');
+    expect(within(card).getByText(READING_ES.change?.summary as string)).toBeOnTheScreen();
+    expect(screen.queryByTestId('next-edition')).toBeNull();
+    expect(screen.queryByText(/Próximo dato previsto/)).toBeNull();
+    expect(within(screen.getByTestId('source-ofr')).getByText('Último dato: 8 de diciembre')).toBeOnTheScreen();
+  });
+
+  it('still shows a reading from a Worker that does not send the newer blocks', async () => {
+    const older = structuredClone(READING_ES) as Reading;
+    delete older.change;
+    delete older.next_edition;
+    delete older.regime.meaning;
+    for (const source of older.sources) {
+      delete source.next_expected;
+    }
+    mockApi({ snapshot: () => jsonResponse(older) });
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+
+    const hero = await screen.findByTestId('regime-hero');
+    expect(within(hero).getByText('Lectura mixta')).toBeOnTheScreen();
+    expect(screen.queryByTestId('regime-meaning')).toBeNull();
+    expect(screen.queryByTestId('change-card')).toBeNull();
+    expect(screen.queryByText(/Próximo dato previsto/)).toBeNull();
+    expect(screen.getByTestId('brief-card')).toBeOnTheScreen();
+  });
+
+  it('has nothing to compare the first edition with, but still says when the next one is due', async () => {
+    mockApi({ snapshot: () => jsonResponse({ ...READING_ES, change: null }) });
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+
+    const card = await screen.findByTestId('change-card');
+    expect(within(card).queryByText(/Desde la edición/)).toBeNull();
+    expect(screen.getByTestId('next-edition')).toHaveTextContent('Próxima edición prevista: 12 de diciembre');
+  });
+
+  describe('sharing', () => {
+    let share: jest.SpyInstance;
+
+    beforeEach(() => {
+      share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    });
+
+    afterEach(() => {
+      share.mockRestore();
+      (StoreReview.storeUrl as jest.Mock).mockReturnValue(null);
+    });
+
+    it('shares the reading as a short text in the words of the server', async () => {
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+      // There is nothing to share before the reading arrives.
+      expect(screen.queryByTestId('home-share')).toBeNull();
+
+      await screen.findByTestId('regime-hero');
+      fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(share).toHaveBeenCalledWith({
+        message: [
+          'Lectura del mercado · 11 de diciembre',
+          'Lectura mixta (puntuación +9)',
+          'Los datos no se decantan: parte del dinero busca rentabilidad y parte busca seguridad.',
+          '5 de 8 señales apuntan en la misma dirección.',
+          '',
+          'DineralFlow describe datos públicos de mercado. No es asesoramiento de inversión.',
+        ].join('\n'),
+      });
+    });
+
+    it('adds the App Store page of the app once it has one', async () => {
+      (StoreReview.storeUrl as jest.Mock).mockReturnValue('https://apps.apple.com/app/id0000000000');
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'en' });
+
+      await screen.findByTestId('regime-hero');
+      fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+
+      expect(share).toHaveBeenCalledWith({
+        message: [
+          'Market reading · December 11',
+          'Mixed reading (score +9)',
+          'The data is not leaning either way: some money is chasing returns and some is seeking safety.',
+          '5 of 8 signals point the same way.',
+          '',
+          'DineralFlow describes public market data. It is not investment advice.',
+          'https://apps.apple.com/app/id0000000000',
+        ].join('\n'),
+      });
+    });
+
+    it('stays quiet when the share sheet is closed or fails', async () => {
+      share.mockRejectedValue(new Error('User did not share'));
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+
+      await screen.findByTestId('regime-hero');
+      fireEvent.press(screen.getByTestId('home-share'));
+      await act(async () => {});
+
+      expect(screen.queryByTestId('home-error')).toBeNull();
+      expect(screen.getByTestId('regime-hero')).toBeOnTheScreen();
+    });
+  });
+
+  describe('rating prompt', () => {
+    const isAvailable = StoreReview.isAvailableAsync as jest.Mock;
+    const requestReview = StoreReview.requestReview as jest.Mock;
+    const FOUR_EARLIER_DAYS = ['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-10'];
+
+    // Lets the pending storage reads finish, then moves the clock.
+    async function wait(milliseconds: number) {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(milliseconds);
+      });
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-11T13:00:00Z') });
+      isAvailable.mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+      isAvailable.mockResolvedValue(false);
+    });
+
+    it('asks for a rating on the fifth day a reading is opened, a few seconds in', async () => {
+      await AsyncStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify({ days: FOUR_EARLIER_DAYS, askedAt: null }));
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+      await wait(0);
+      expect(screen.getByTestId('regime-hero')).toBeOnTheScreen();
+
+      await wait(REVIEW_PROMPT_DELAY_MS - 100);
+      expect(requestReview).not.toHaveBeenCalled();
+
+      await wait(200);
+      expect(requestReview).toHaveBeenCalledTimes(1);
+      // The count starts again and the date of the request is kept.
+      expect(JSON.parse((await AsyncStorage.getItem(REVIEW_STORAGE_KEY)) as string)).toEqual({
+        days: [],
+        askedAt: '2026-12-11T13:00:06.000Z',
+      });
+    });
+
+    it('does not ask a reader who has only just started', async () => {
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+      await wait(0);
+      await wait(REVIEW_PROMPT_DELAY_MS * 2);
+
+      expect(requestReview).not.toHaveBeenCalled();
+      expect(JSON.parse((await AsyncStorage.getItem(REVIEW_STORAGE_KEY)) as string)).toEqual({
+        days: ['2026-12-11'],
+        askedAt: null,
+      });
+    });
+
+    it('does not ask a reader who leaves the screen first', async () => {
+      await AsyncStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify({ days: FOUR_EARLIER_DAYS, askedAt: null }));
+      mockApi();
+      const view = renderWithProviders(<HomeScreen />, { language: 'es' });
+      await wait(1000);
+      view.unmount();
+      await wait(REVIEW_PROMPT_DELAY_MS * 2);
+
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+
+    it('counts a day on which the app is only brought back to the front', async () => {
+      const appState = captureAppState();
+      mockApi();
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+      await wait(0);
+
+      // The same time the next day: the app was never closed.
+      jest.setSystemTime(new Date('2026-12-12T13:00:00Z'));
+      await act(async () => {
+        appState.emit('active');
+      });
+      await wait(0);
+      appState.release();
+
+      expect(JSON.parse((await AsyncStorage.getItem(REVIEW_STORAGE_KEY)) as string)).toEqual({
+        days: ['2026-12-11', '2026-12-12'],
+        askedAt: null,
+      });
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+
+    it('does not count a day on which no reading could be shown', async () => {
+      mockApi({ snapshot: () => jsonResponse({ detail: 'reading_not_available' }, 503) });
+      renderWithProviders(<HomeScreen />, { language: 'es' });
+      await wait(0);
+      await wait(REVIEW_PROMPT_DELAY_MS * 2);
+
+      expect(screen.getByTestId('home-error')).toBeOnTheScreen();
+      expect(await AsyncStorage.getItem(REVIEW_STORAGE_KEY)).toBeNull();
+      expect(requestReview).not.toHaveBeenCalled();
+    });
   });
 
   it('explains that no reading has been published yet and loads it on retry', async () => {

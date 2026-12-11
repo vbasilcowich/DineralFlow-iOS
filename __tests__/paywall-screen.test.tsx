@@ -114,7 +114,9 @@ describe('paywall screen', () => {
       await screen.findByTestId('paywall-plan-annual');
 
       expect(featureTitles()).toEqual(['Archivo completo', 'Detalle por indicador']);
-      expect(screen.getByText('La lectura diaria, sus claves y las fuentes siguen siendo gratis.')).toBeOnTheScreen();
+      expect(
+        screen.getByText('La lectura diaria, sus claves, el detalle del estrés y las fuentes siguen siendo gratis.'),
+      ).toBeOnTheScreen();
     });
 
     it('keeps the usual order for an unknown or missing feature', async () => {

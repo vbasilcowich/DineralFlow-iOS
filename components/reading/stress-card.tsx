@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Explainer } from '@/components/explainer';
 import { DataRow, RowGroup } from '@/components/reading/data-row';
 import { describePercentile, PercentileBar } from '@/components/reading/scales';
 import { Pill, SectionCard } from '@/components/shell';
@@ -11,11 +12,12 @@ import { formatLongDate, formatNumber } from '@/lib/reading-format';
 
 type StressCardProps = {
   stress: ReadingStress;
-  // Shows the components, the regions and the short-term changes.
-  showDetail: boolean;
+  // Says that the detail of this card is a sample of what Premium adds to the
+  // other indicators. The detail itself is open to everyone.
+  sample?: boolean;
 };
 
-export function StressCard({ stress, showDetail }: StressCardProps) {
+export function StressCard({ stress, sample = false }: StressCardProps) {
   const copy = useCopy();
   const { language } = useLanguage();
 
@@ -55,42 +57,36 @@ export function StressCard({ stress, showDetail }: StressCardProps) {
         {copy.stress.zeroNote} {copy.indicators.asOf(formatLongDate(stress.as_of, language))}.
       </Text>
 
-      {showDetail ? (
-        <>
-          <RowGroup>
-            <DataRow label={copy.stress.latest} value={formatNumber(stress.value, language)} />
-            <DataRow
-              label={copy.indicators.changeOver(copy.indicators.oneWeek)}
-              value={signed(stress.change_1w)}
-            />
-            <DataRow
-              label={copy.indicators.changeOver(copy.indicators.oneMonth)}
-              value={signed(stress.change_1m)}
-            />
-          </RowGroup>
+      {sample ? <Pill label={copy.stress.sample} tone="accent" /> : null}
 
-          {stress.components.length > 0 ? (
-            <RowGroup title={copy.stress.components} note={copy.stress.componentsNote}>
-              {stress.components.map((component) => (
-                <DataRow
-                  key={component.key}
-                  label={capitalize(component.label)}
-                  value={formatNumber(component.value, language)}
-                  detail={signed(component.change_1m ?? null)}
-                />
-              ))}
-            </RowGroup>
-          ) : null}
+      <RowGroup>
+        <DataRow label={copy.stress.latest} value={formatNumber(stress.value, language)} />
+        <DataRow label={copy.indicators.changeOver(copy.indicators.oneWeek)} value={signed(stress.change_1w)} />
+        <DataRow label={copy.indicators.changeOver(copy.indicators.oneMonth)} value={signed(stress.change_1m)} />
+      </RowGroup>
 
-          {stress.regions.length > 0 ? (
-            <RowGroup title={copy.stress.regions}>
-              {stress.regions.map((region) => (
-                <DataRow key={region.key} label={region.label} value={formatNumber(region.value, language)} />
-              ))}
-            </RowGroup>
-          ) : null}
-        </>
+      {stress.components.length > 0 ? (
+        <RowGroup title={copy.stress.components} note={copy.stress.componentsNote}>
+          {stress.components.map((component) => (
+            <DataRow
+              key={component.key}
+              label={capitalize(component.label)}
+              value={formatNumber(component.value, language)}
+              detail={signed(component.change_1m ?? null)}
+            />
+          ))}
+        </RowGroup>
       ) : null}
+
+      {stress.regions.length > 0 ? (
+        <RowGroup title={copy.stress.regions}>
+          {stress.regions.map((region) => (
+            <DataRow key={region.key} label={region.label} value={formatNumber(region.value, language)} />
+          ))}
+        </RowGroup>
+      ) : null}
+
+      <Explainer paragraphs={copy.explain.stress} testID="explain-stress" />
     </SectionCard>
   );
 }

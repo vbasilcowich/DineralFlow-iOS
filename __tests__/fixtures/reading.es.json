@@ -11,6 +11,7 @@
     "expected": 13,
     "ratio": 1
   },
+  "next_edition": "2026-12-12",
   "regime": {
     "key": "mixed",
     "score": 8.7,
@@ -21,6 +22,7 @@
     "since": "2026-12-08",
     "editions": 3,
     "label": "Lectura mixta",
+    "meaning": "Los datos no se decantan: parte del dinero busca rentabilidad y parte busca seguridad.",
     "previous_label": "Lectura mixta"
   },
   "agreement": {
@@ -96,6 +98,29 @@
       "sign_label": "Neutral"
     }
   ],
+  "change": {
+    "since": "2026-12-10",
+    "score": -4.2,
+    "previous_score": 12.9,
+    "new_data": [
+      "ofr",
+      "treasury"
+    ],
+    "signals": [
+      {
+        "key": "stress_level",
+        "from": 0,
+        "to": -1,
+        "label": "Nivel de estrés",
+        "sign_label": "Apunta a la cautela"
+      }
+    ],
+    "summary": "Desde la edición del 10 de diciembre, la puntuación baja 4,2 puntos, de +12,9 a +8,7.",
+    "notes": [
+      "Cambia de sentido una señal. Ahora apunta a la cautela: el nivel de estrés.",
+      "Datos nuevos: estrés financiero (8 de diciembre) y tipos del Tesoro (10 de diciembre)."
+    ]
+  },
   "brief": {
     "headline": "Sin dirección clara",
     "summary": "El estrés financiero está por debajo de su media histórica y ha bajado 0,24 puntos en el último mes. En los mercados de futuros, los fondos subieron su posición neta sobre todo en la bolsa de EE. UU. y la recortaron sobre todo en las tecnológicas de EE. UU. durante las últimas cuatro semanas. Las señales están divididas: 5 apoyan el apetito por el riesgo, 2 apuntan a la cautela y 1 es neutral.",
@@ -391,6 +416,7 @@
       "cadence": "daily",
       "cadence_label": "Diaria",
       "as_of": "2026-12-08",
+      "next_expected": "2026-12-12",
       "status": "ok"
     },
     {
@@ -401,6 +427,7 @@
       "cadence": "daily",
       "cadence_label": "Diaria",
       "as_of": "2026-12-10",
+      "next_expected": "2026-12-12",
       "status": "ok"
     },
     {
@@ -411,6 +438,7 @@
       "cadence": "weekly",
       "cadence_label": "Semanal",
       "as_of": "2026-12-01",
+      "next_expected": "2026-12-12",
       "status": "ok"
     }
   ],

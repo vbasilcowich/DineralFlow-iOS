@@ -11,6 +11,7 @@
     "expected": 13,
     "ratio": 1
   },
+  "next_edition": "2026-12-12",
   "regime": {
     "key": "mixed",
     "score": 8.7,
@@ -21,6 +22,7 @@
     "since": "2026-12-08",
     "editions": 3,
     "label": "Mixed reading",
+    "meaning": "The data is not leaning either way: some money is chasing returns and some is seeking safety.",
     "previous_label": "Mixed reading"
   },
   "agreement": {
@@ -96,6 +98,29 @@
       "sign_label": "Neutral"
     }
   ],
+  "change": {
+    "since": "2026-12-10",
+    "score": -4.2,
+    "previous_score": 12.9,
+    "new_data": [
+      "ofr",
+      "treasury"
+    ],
+    "signals": [
+      {
+        "key": "stress_level",
+        "from": 0,
+        "to": -1,
+        "label": "Stress level",
+        "sign_label": "Points to caution"
+      }
+    ],
+    "summary": "Since the December 10 edition, the score is down 4.2 points, from +12.9 to +8.7.",
+    "notes": [
+      "One signal changes direction. Now pointing to caution: the stress level.",
+      "New data: financial stress (December 8) and Treasury rates (December 10)."
+    ]
+  },
   "brief": {
     "headline": "No clear direction",
     "summary": "Financial stress is below its long-run average and has fallen 0.24 points over the past month. In futures markets, funds raised their net position most in US equities and cut it most in US tech stocks over the past four weeks. The signals are split: 5 support risk appetite, 2 point to caution and 1 is neutral.",
@@ -391,6 +416,7 @@
       "cadence": "daily",
       "cadence_label": "Daily",
       "as_of": "2026-12-08",
+      "next_expected": "2026-12-12",
       "status": "ok"
     },
     {
@@ -401,6 +427,7 @@
       "cadence": "daily",
       "cadence_label": "Daily",
       "as_of": "2026-12-10",
+      "next_expected": "2026-12-12",
       "status": "ok"
     },
     {
@@ -411,6 +438,7 @@
       "cadence": "weekly",
       "cadence_label": "Weekly",
       "as_of": "2026-12-01",
+      "next_expected": "2026-12-12",
       "status": "ok"
     }
   ],

@@ -6,7 +6,7 @@ import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';
 import type { Reading } from '@/lib/reading-api';
-import { formatLongDate, statusTone } from '@/lib/reading-format';
+import { daysSince, formatLongDate, statusTone } from '@/lib/reading-format';
 
 // Where every figure comes from, with the date of its latest data.
 export function SourcesCard({ reading }: { reading: Reading }) {
@@ -40,6 +40,10 @@ export function SourcesCard({ reading }: { reading: Reading }) {
                     label={copy.sources.latest(formatLongDate(source.as_of, language))}
                     tone={statusTone(source.status)}
                   />
+                ) : null}
+                {/* A date that has already passed is not shown as still to come. */}
+                {source.next_expected && (daysSince(source.next_expected) ?? 1) <= 0 ? (
+                  <Pill label={copy.sources.next(formatLongDate(source.next_expected, language))} tone="soft" />
                 ) : null}
               </View>
             </View>
