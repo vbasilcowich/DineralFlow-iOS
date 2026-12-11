@@ -1,5 +1,20 @@
 # Changelog
 
+## beta 0.05.0
+
+- replaced the demo and FRED-based backend with a Worker that reads only primary public sources (OFR Financial Stress Index, US Treasury yield curves, CFTC Commitments of Traders), compares each series with its own last three years and publishes immutable daily editions to D1; history is read from the same archive as the home screen
+- new API contract `reading.v2`: the server writes every data label and sentence in Spanish and English, so the client no longer carries exact-string translation tables
+- removed the invented confidence percentage; the app shows facts instead (signals pointing the same way, indicators available, regime run length)
+- removed user accounts, social sign-in and the backend entitlement mirror; Premium is an App Store subscription through RevenueCat with anonymous customers, real store prices, trial shown only when the store confirms eligibility, restore and subscription management
+- the development mock can no longer unlock Premium in a release build; a build without real billing sells nothing
+- Premium now covers only what exists: indicator detail and the 30/90-day archive; the method page is free
+- iPhone and iPad only: removed web and Android dependencies, assets and config; two-column layout from 700 pt of width; device language by default with Spanish written correctly
+- rewrote the client screens around the reading (regime, key points, stress, rates, positioning, signals, sources, archive) with cache-first loading and an explicit notice when the stored reading could not be refreshed
+- removed unused native dependencies (reanimated, worklets, gesture handler, image, haptics, vector icons) and flattened navigation to a single stack
+- the bottom bar no longer adds a screen on every press: the reading stays at the bottom of the stack, Method and Premium open on top of it, and a link to a page that does not exist opens the reading; covered by tests that run the real router over the real screens
+- new test suite built on payloads captured from the Worker running against the live sources, plus an opt-in check against a running Worker (`npm run test:live`)
+- archived the documentation of the previous design under `docs/archive`
+
 ## beta 0.04.10
 
 - localized backend snapshot, paywall, monetization, auth, and technical status copy so the visible app follows the selected EN/ES language consistently
