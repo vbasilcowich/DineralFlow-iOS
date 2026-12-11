@@ -28,6 +28,7 @@ yarn-error.*
 expo-web*.log
 .wrangler/
 backend-cloudflare/.wrangler/
+backend-cloudflare/.backfill/
 
 # macOS
 .DS_Store

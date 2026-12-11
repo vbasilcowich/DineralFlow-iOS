@@ -3,14 +3,11 @@ main = "src/index.mjs"
 compatibility_date = "2026-05-05"
 workers_dev = true
 
-[vars]
-APP_ENV = "production"
-PUBLIC_BASE_URL = "https://dineralflow-api.v-basilcowich.workers.dev"
-EXPOSE_DEVELOPMENT_TOKENS = "true"
-
 [observability.logs]
 enabled = true
 
+# One edition a day at most. The four runs are retries: each one publishes
+# only if a source has new data and today's edition does not exist yet.
 [triggers]
 crons = ["0 */6 * * *"]
 

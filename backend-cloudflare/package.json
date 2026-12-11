@@ -1,16 +1,19 @@
 {
   "name": "dineralflow-cloudflare-backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail",
     "db:create": "wrangler d1 create dineralflow",
     "db:migrate:local": "wrangler d1 migrations apply dineralflow --local",
-    "db:migrate:remote": "wrangler d1 migrations apply dineralflow --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply dineralflow --remote",
+    "backfill:build": "node scripts/backfill.mjs",
+    "backfill:local": "node scripts/backfill.mjs && wrangler d1 execute dineralflow --local --file .backfill/seed.sql",
+    "backfill:remote": "node scripts/backfill.mjs && wrangler d1 execute dineralflow --remote --file .backfill/seed.sql"
   },
   "devDependencies": {
     "wrangler": "^4.87.0"
