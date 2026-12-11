@@ -1,0 +1,419 @@
+{
+  "schema_version": "reading.v2",
+  "lang": "es",
+  "edition_date": "2026-12-11",
+  "as_of": "2026-12-10",
+  "generated_at": "2026-12-11T12:07:43.997Z",
+  "origin": "published",
+  "source_mode": "live",
+  "coverage": {
+    "available": 13,
+    "expected": 13,
+    "ratio": 1
+  },
+  "regime": {
+    "key": "mixed",
+    "score": 8.7,
+    "stress_signal": 5.4,
+    "flow_signal": 12,
+    "previous_key": "mixed",
+    "changed": false,
+    "since": "2026-12-08",
+    "editions": 3,
+    "label": "Lectura mixta",
+    "previous_label": "Lectura mixta"
+  },
+  "agreement": {
+    "supportive": 5,
+    "defensive": 2,
+    "neutral": 1,
+    "total": 8,
+    "aligned": 5
+  },
+  "signals": [
+    {
+      "key": "stress_level",
+      "group": "stress",
+      "value": -21,
+      "sign": -1,
+      "label": "Nivel de estrés",
+      "sign_label": "Apunta a la cautela"
+    },
+    {
+      "key": "stress_trend",
+      "group": "stress",
+      "value": 31.9,
+      "sign": 1,
+      "label": "Tendencia del estrés",
+      "sign_label": "Apoya el apetito por el riesgo"
+    },
+    {
+      "key": "flow_us_equities",
+      "group": "flows",
+      "value": 67.3,
+      "sign": 1,
+      "label": "Bolsa de EE. UU.",
+      "sign_label": "Apoya el apetito por el riesgo"
+    },
+    {
+      "key": "flow_us_tech",
+      "group": "flows",
+      "value": -66,
+      "sign": -1,
+      "label": "Tecnológicas de EE. UU.",
+      "sign_label": "Apunta a la cautela"
+    },
+    {
+      "key": "flow_emerging_markets",
+      "group": "flows",
+      "value": 23.7,
+      "sign": 1,
+      "label": "Mercados emergentes",
+      "sign_label": "Apoya el apetito por el riesgo"
+    },
+    {
+      "key": "flow_treasuries",
+      "group": "flows",
+      "value": 23.7,
+      "sign": 1,
+      "label": "Bonos del Tesoro de EE. UU.",
+      "sign_label": "Apoya el apetito por el riesgo"
+    },
+    {
+      "key": "flow_us_dollar",
+      "group": "flows",
+      "value": 40.4,
+      "sign": 1,
+      "label": "Dólar",
+      "sign_label": "Apoya el apetito por el riesgo"
+    },
+    {
+      "key": "flow_gold",
+      "group": "flows",
+      "value": -17.3,
+      "sign": 0,
+      "label": "Oro",
+      "sign_label": "Neutral"
+    }
+  ],
+  "brief": {
+    "headline": "Sin dirección clara",
+    "summary": "El estrés financiero está por debajo de su media histórica y ha bajado 0,24 puntos en el último mes. En los mercados de futuros, los fondos subieron su posición neta sobre todo en la bolsa de EE. UU. y la recortaron sobre todo en las tecnológicas de EE. UU. durante las últimas cuatro semanas. Las señales están divididas: 5 apoyan el apetito por el riesgo, 2 apuntan a la cautela y 1 es neutral.",
+    "bullets": [
+      "El índice de estrés financiero de la OFR promedia −1,78 en sus cinco últimos valores (el último, −1,56); cero es su media histórica. Ese promedio es más alto que el 61 % de sus valores de los últimos tres años.",
+      "En el último mes ese promedio ha variado −0,24; el componente que más se ha movido es el de volatilidad (−0,35).",
+      "El bono del Tesoro de EE. UU. a 10 años rinde un 4,93 %, 5 pb más que hace un mes. La diferencia con el de 2 años es de +15 pb.",
+      "Descontada la inflación, el bono a 10 años rinde un 2,80 %; la diferencia, un 2,13 %, es la inflación que espera el mercado de bonos a diez años.",
+      "Bolsa de EE. UU. (futuros del E-mini S&P 500): la posición neta de los fondos es del +32,6 % del interés abierto, 4,6 puntos más que hace cuatro semanas.",
+      "Tecnológicas de EE. UU. (futuros del E-mini Nasdaq-100): la posición neta de los fondos es del +20,7 % del interés abierto, 7,8 puntos menos que hace cuatro semanas.",
+      "Posiciones extremas: cerca de su máximo de tres años, los mercados emergentes y los bonos del Tesoro de EE. UU.; cerca de su mínimo de tres años, el petróleo."
+    ],
+    "caveats": [
+      "El posicionamiento es semanal: refleja las posiciones del 1 de diciembre, que la CFTC publicó unos días después.",
+      "El índice de estrés se publica con dos días hábiles de retraso; su último valor es del 8 de diciembre."
+    ],
+    "origin": "template"
+  },
+  "stress": {
+    "status": "ok",
+    "as_of": "2026-12-08",
+    "age_days": 3,
+    "value": -1.558,
+    "average": -1.778,
+    "average_days": 5,
+    "above_average": false,
+    "level_percentile": 60.5,
+    "change_1w": -0.427,
+    "change_1m": -0.243,
+    "change_percentile": 34.1,
+    "level_signal": -21,
+    "trend_signal": 31.9,
+    "top_mover": {
+      "key": "ofr_fsi_volatility",
+      "value": 0.038,
+      "change_1m": -0.355,
+      "label": "volatilidad"
+    },
+    "components": [
+      {
+        "key": "ofr_fsi_credit",
+        "value": -0.786,
+        "change_1m": 0.054,
+        "label": "crédito"
+      },
+      {
+        "key": "ofr_fsi_equity_valuation",
+        "value": -0.36,
+        "change_1m": 0.058,
+        "label": "valoración de la bolsa"
+      },
+      {
+        "key": "ofr_fsi_safe_assets",
+        "value": -0.303,
+        "change_1m": 0,
+        "label": "activos refugio"
+      },
+      {
+        "key": "ofr_fsi_funding",
+        "value": -0.148,
+        "change_1m": 0,
+        "label": "financiación"
+      },
+      {
+        "key": "ofr_fsi_volatility",
+        "value": 0.038,
+        "change_1m": -0.355,
+        "label": "volatilidad"
+      }
+    ],
+    "regions": [
+      {
+        "key": "ofr_fsi_us",
+        "value": -0.826,
+        "label": "Estados Unidos"
+      },
+      {
+        "key": "ofr_fsi_advanced",
+        "value": -0.288,
+        "label": "Otras economías avanzadas"
+      },
+      {
+        "key": "ofr_fsi_emerging",
+        "value": -0.445,
+        "label": "Mercados emergentes"
+      }
+    ]
+  },
+  "rates": {
+    "status": "ok",
+    "as_of": "2026-12-10",
+    "age_days": 1,
+    "ust_10y": {
+      "value": 4.93,
+      "change_1w_bp": -15,
+      "change_1m_bp": 5,
+      "level_percentile": 93.1
+    },
+    "ust_2y": {
+      "value": 4.78
+    },
+    "slope_2s10s": {
+      "value_bp": 15,
+      "change_1m_bp": -17,
+      "inverted": false
+    },
+    "real_10y": {
+      "value": 2.8
+    },
+    "breakeven_10y": {
+      "value": 2.13,
+      "change_1m_bp": -9
+    }
+  },
+  "flows": [
+    {
+      "key": "us_equities",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 32.6,
+      "level_percentile": 84.3,
+      "stretched": null,
+      "change_1w": 1.2,
+      "change_4w": 4.6,
+      "change_percentile": 83.7,
+      "score": 67.3,
+      "direction": "inflow",
+      "label": "Bolsa de EE. UU.",
+      "instrument": "futuros del E-mini S&P 500",
+      "role_label": "Activo de riesgo",
+      "direction_label": "Entrada",
+      "stretched_label": null,
+      "note": "La posición neta de los fondos es del +32,6 % del interés abierto, 4,6 puntos más que hace cuatro semanas."
+    },
+    {
+      "key": "us_tech",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 20.7,
+      "level_percentile": 79.2,
+      "stretched": null,
+      "change_1w": -3.8,
+      "change_4w": -7.8,
+      "change_percentile": 17,
+      "score": -66,
+      "direction": "outflow",
+      "label": "Tecnológicas de EE. UU.",
+      "instrument": "futuros del E-mini Nasdaq-100",
+      "role_label": "Activo de riesgo",
+      "direction_label": "Salida",
+      "stretched_label": null,
+      "note": "La posición neta de los fondos es del +20,7 % del interés abierto, 7,8 puntos menos que hace cuatro semanas."
+    },
+    {
+      "key": "emerging_markets",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 52.7,
+      "level_percentile": 93.3,
+      "stretched": "high",
+      "change_1w": 2.3,
+      "change_4w": 1.4,
+      "change_percentile": 61.9,
+      "score": 23.7,
+      "direction": "inflow",
+      "label": "Mercados emergentes",
+      "instrument": "futuros del MSCI Emerging Markets",
+      "role_label": "Activo de riesgo",
+      "direction_label": "Entrada",
+      "stretched_label": "Cerca de su máximo de 3 años",
+      "note": "La posición neta de los fondos es del +52,7 % del interés abierto, 1,4 puntos más que hace cuatro semanas."
+    },
+    {
+      "key": "treasuries",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 12.4,
+      "level_percentile": 95.2,
+      "stretched": "high",
+      "change_1w": 0.8,
+      "change_4w": -0.5,
+      "change_percentile": 38.1,
+      "score": -23.7,
+      "direction": "outflow",
+      "label": "Bonos del Tesoro de EE. UU.",
+      "instrument": "futuros del bono del Tesoro a 10 años",
+      "role_label": "Activo defensivo",
+      "direction_label": "Salida",
+      "stretched_label": "Cerca de su máximo de 3 años",
+      "note": "La posición neta de los fondos es del +12,4 % del interés abierto, 0,5 puntos menos que hace cuatro semanas."
+    },
+    {
+      "key": "us_dollar",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 34.2,
+      "level_percentile": 76.6,
+      "stretched": null,
+      "change_1w": 1.1,
+      "change_4w": -6.8,
+      "change_percentile": 29.8,
+      "score": -40.4,
+      "direction": "outflow",
+      "label": "Dólar",
+      "instrument": "futuros del índice dólar",
+      "role_label": "Activo defensivo",
+      "direction_label": "Salida",
+      "stretched_label": null,
+      "note": "La posición neta de los fondos es del +34,2 % del interés abierto, 6,8 puntos menos que hace cuatro semanas."
+    },
+    {
+      "key": "gold",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 26.4,
+      "level_percentile": 34.9,
+      "stretched": null,
+      "change_1w": -0.8,
+      "change_4w": 0.4,
+      "change_percentile": 58.7,
+      "score": 17.3,
+      "direction": "flat",
+      "label": "Oro",
+      "instrument": "futuros del oro en COMEX",
+      "role_label": "Activo defensivo",
+      "direction_label": "Estable",
+      "stretched_label": null,
+      "note": "La posición neta de los fondos es del +26,4 % del interés abierto, 0,4 puntos más que hace cuatro semanas."
+    },
+    {
+      "key": "oil",
+      "role": "other",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 0.6,
+      "level_percentile": 8.7,
+      "stretched": "low",
+      "change_1w": 0,
+      "change_4w": -0.5,
+      "change_percentile": 42,
+      "score": -16,
+      "direction": "flat",
+      "label": "Petróleo",
+      "instrument": "futuros del crudo WTI",
+      "role_label": "Otro",
+      "direction_label": "Estable",
+      "stretched_label": "Cerca de su mínimo de 3 años",
+      "note": "La posición neta de los fondos es del +0,6 % del interés abierto, 0,5 puntos menos que hace cuatro semanas."
+    },
+    {
+      "key": "bitcoin",
+      "role": "other",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 0.6,
+      "level_percentile": 75.3,
+      "stretched": null,
+      "change_1w": -1,
+      "change_4w": 1.7,
+      "change_percentile": 63.8,
+      "score": 27.6,
+      "direction": "inflow",
+      "label": "Bitcoin",
+      "instrument": "futuros de bitcoin en CME",
+      "role_label": "Otro",
+      "direction_label": "Entrada",
+      "stretched_label": null,
+      "note": "La posición neta de los fondos es del +0,6 % del interés abierto, 1,7 puntos más que hace cuatro semanas."
+    }
+  ],
+  "leading_inflow": "us_equities",
+  "leading_outflow": "us_tech",
+  "sources": [
+    {
+      "key": "ofr",
+      "name": "Índice de estrés financiero de la OFR",
+      "publisher": "Office of Financial Research, Tesoro de EE. UU.",
+      "url": "https://www.financialresearch.gov/financial-stress-index/",
+      "cadence": "daily",
+      "cadence_label": "Diaria",
+      "as_of": "2026-12-08",
+      "status": "ok"
+    },
+    {
+      "key": "treasury",
+      "name": "Curva de tipos del Tesoro de EE. UU.",
+      "publisher": "Departamento del Tesoro de EE. UU.",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
+      "cadence": "daily",
+      "cadence_label": "Diaria",
+      "as_of": "2026-12-10",
+      "status": "ok"
+    },
+    {
+      "key": "cftc",
+      "name": "Posiciones de operadores de la CFTC",
+      "publisher": "Commodity Futures Trading Commission",
+      "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+      "cadence": "weekly",
+      "cadence_label": "Semanal",
+      "as_of": "2026-12-01",
+      "status": "ok"
+    }
+  ],
+  "issues": [],
+  "disclaimer": "DineralFlow describe datos públicos de mercado. No es asesoramiento de inversión."
+}

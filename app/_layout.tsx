@@ -1,44 +1,46 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import 'react-native-reanimated';
 
 import { FloatingAppDock } from '@/components/floating-app-dock';
 import { shellPalette } from '@/constants/shell';
-import { AuthProvider } from '@/hooks/use-auth';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { LanguageProvider } from '@/lib/language';
 import { MonetizationProvider } from '@/hooks/use-monetization';
+import { LanguageProvider } from '@/lib/language';
+import { purgeLegacyStorage } from '@/lib/legacy-storage';
 
+// A screen opened from a link keeps the reading underneath, so "back" works.
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: 'index',
+};
+
+// The app has a single, light appearance.
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: shellPalette.bg,
+  },
 };
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    void purgeLegacyStorage();
+  }, []);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationTheme}>
       <LanguageProvider>
-        <AuthProvider>
-          <MonetizationProvider>
-            <View style={styles.appShell}>
-              <View style={styles.navigator}>
-                <Stack>
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="auth" options={{ headerShown: false }} />
-                  <Stack.Screen name="legal" options={{ headerShown: false }} />
-                  <Stack.Screen name="confidence" options={{ headerShown: false }} />
-                  <Stack.Screen name="paywall" options={{ headerShown: false }} />
-                  <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-                </Stack>
-              </View>
-              <FloatingAppDock />
+        <MonetizationProvider>
+          <View style={styles.appShell}>
+            <View style={styles.navigator}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
             </View>
-            <StatusBar style="light" />
-          </MonetizationProvider>
-        </AuthProvider>
+            <FloatingAppDock />
+          </View>
+          <StatusBar style="dark" />
+        </MonetizationProvider>
       </LanguageProvider>
     </ThemeProvider>
   );
@@ -51,5 +53,8 @@ const styles = StyleSheet.create({
   },
   navigator: {
     flex: 1,
+  },
+  screen: {
+    backgroundColor: shellPalette.bg,
   },
 });

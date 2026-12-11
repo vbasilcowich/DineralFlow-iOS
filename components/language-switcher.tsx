@@ -1,49 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { shellPalette } from '@/constants/shell';
+import { useCopy } from '@/lib/copy';
 import { useLanguage, type AppLanguage } from '@/lib/language';
 
-const OPTIONS: { key: AppLanguage; label: string; flag: string }[] = [
-  { key: 'en', label: 'English', flag: '\u{1F1FA}\u{1F1F8}' },
-  { key: 'es', label: 'Espa\u00f1ol', flag: '\u{1F1EA}\u{1F1F8}' },
-];
+const OPTIONS: AppLanguage[] = ['es', 'en'];
 
-export function LanguageSwitcher({
-  stretch = false,
-  variant = 'panel',
-}: {
-  stretch?: boolean;
-  variant?: 'panel' | 'dock';
-} = {}) {
+// Switches the language of the app and of the reading itself.
+export function LanguageSwitcher() {
+  const copy = useCopy();
   const { language, setLanguage } = useLanguage();
-  const isDock = variant === 'dock';
 
   return (
-    <View
-      style={[
-        styles.container,
-        stretch && styles.containerStretch,
-        isDock && styles.containerDock,
-      ]}>
+    <View style={styles.container}>
       {OPTIONS.map((option) => {
-        const active = option.key === language;
+        const active = option === language;
 
         return (
           <Pressable
-            key={option.key}
+            key={option}
             accessibilityRole="button"
-            accessibilityLabel={option.label}
+            accessibilityLabel={copy.dock.languageNames[option]}
+            accessibilityHint={copy.dock.languageHint}
             accessibilityState={{ selected: active }}
-            onPress={() => setLanguage(option.key)}
-            testID={`language-${option.key}`}
-            style={({ pressed }) => [
-              styles.option,
-              stretch && styles.optionStretch,
-              isDock && styles.optionDock,
-              active && styles.optionActive,
-              pressed && styles.optionPressed,
-            ]}>
-            <Text style={[styles.flag, active && styles.flagActive]}>{option.flag}</Text>
+            onPress={() => setLanguage(option)}
+            testID={`language-${option}`}
+            style={({ pressed }) => [styles.option, active && styles.optionActive, pressed && styles.optionPressed]}>
+            <Text style={[styles.label, active && styles.labelActive]}>{option.toUpperCase()}</Text>
           </Pressable>
         );
       })}
@@ -54,52 +37,34 @@ export function LanguageSwitcher({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: 18,
-    backgroundColor: shellPalette.panel,
+    alignItems: 'stretch',
+    gap: 4,
+    padding: 4,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: shellPalette.border,
-    padding: 4,
-  },
-  containerStretch: {
-    width: '100%',
-  },
-  containerDock: {
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    padding: 0,
-    gap: 5,
+    backgroundColor: shellPalette.panel,
   },
   option: {
+    minWidth: 40,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-  },
-  optionStretch: {
-    flex: 1,
-    width: undefined,
-  },
-  optionDock: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: 'rgba(27,39,61,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.42)',
-    borderRadius: 16,
+    borderRadius: 12,
+    paddingHorizontal: 8,
   },
   optionActive: {
     backgroundColor: shellPalette.accentSoft,
   },
   optionPressed: {
-    opacity: 0.82,
+    opacity: 0.8,
   },
-  flag: {
-    fontSize: 20,
+  label: {
+    color: shellPalette.textSoft,
+    fontSize: 13,
+    fontWeight: '800',
   },
-  flagActive: {
-    transform: [{ scale: 1.02 }],
+  labelActive: {
+    color: shellPalette.accentStrong,
   },
 });

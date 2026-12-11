@@ -1,4 +1,5 @@
 import Purchases, {
+  INTRO_ELIGIBILITY_STATUS,
   LOG_LEVEL,
   PACKAGE_TYPE,
   type CustomerInfo,
@@ -9,229 +10,263 @@ import Purchases, {
 
 import type { BillingConfig } from '@/lib/billing-config';
 import {
-  activateRevenueCatPremium,
-  resetToFreeEntitlements,
-  type EntitlementsSnapshot,
+  createFreeEntitlements,
+  createPremiumEntitlements,
+  type Entitlements,
+  type PlanOffer,
   type SubscriptionPlan,
+  type TrialUnit,
 } from '@/lib/monetization';
+
+// Everything the app asks of RevenueCat. The SDK is configured without an app
+// user id, so each install is an anonymous customer: there are no accounts,
+// and "restore purchases" brings the subscription back on a new device.
 
 type RevenueCatConfig = Pick<
   BillingConfig,
   'revenueCatApiKeyIos' | 'revenueCatEntitlementId' | 'revenueCatOfferingId'
 >;
 
-type RevenueCatResult = {
-  entitlements: EntitlementsSnapshot;
-  lastAction: string;
-};
+const PLANS: SubscriptionPlan[] = ['annual', 'monthly'];
 
 let configuredApiKey: string | null = null;
+// Which plan each store product belongs to, learned from the offering.
+const planByProductId = new Map<string, SubscriptionPlan>();
 
 function requireConfigValue(value: string | null, label: string): string {
   if (!value) {
     throw new Error(`revenuecat_${label}_missing`);
   }
-
   return value;
 }
 
-async function ensureRevenueCatConfigured(config: RevenueCatConfig): Promise<void> {
+async function ensureConfigured(config: RevenueCatConfig): Promise<void> {
   const apiKey = requireConfigValue(config.revenueCatApiKeyIos, 'api_key');
-  const alreadyConfigured =
-    configuredApiKey === apiKey && (await Purchases.isConfigured().catch(() => false));
-
-  if (alreadyConfigured) {
+  if (configuredApiKey === apiKey && (await Purchases.isConfigured().catch(() => false))) {
     return;
   }
 
-  await Purchases.setLogLevel(LOG_LEVEL.INFO).catch(() => {});
+  await Purchases.setLogLevel(__DEV__ ? LOG_LEVEL.INFO : LOG_LEVEL.WARN).catch(() => {});
   Purchases.configure({ apiKey });
   configuredApiKey = apiKey;
 }
 
-function inferPlanFromIdentifier(productIdentifier: string | null | undefined): SubscriptionPlan {
-  if (!productIdentifier) {
+function planFromProductId(productId: string | null | undefined): SubscriptionPlan | null {
+  if (!productId) {
     return null;
   }
 
-  const normalized = productIdentifier.toLowerCase();
+  const known = planByProductId.get(productId);
+  if (known) {
+    return known;
+  }
 
+  // Before the offering has been loaded, fall back to the product's name.
+  const normalized = productId.toLowerCase();
   if (normalized.includes('year') || normalized.includes('annual')) {
     return 'annual';
   }
-
-  if (normalized.includes('month')) {
-    return 'monthly';
-  }
-
-  return null;
+  return normalized.includes('month') ? 'monthly' : null;
 }
 
-function getActiveEntitlement(
-  customerInfo: CustomerInfo,
-  entitlementId: string,
-) {
-  return (
-    customerInfo.entitlements.active[entitlementId] ??
-    customerInfo.entitlements.all[entitlementId] ??
-    null
-  );
-}
-
-function buildRevenueCatEntitlements(
-  customerInfo: CustomerInfo,
-  config: RevenueCatConfig,
-  source: 'revenuecat_purchase' | 'revenuecat_restore' | 'revenuecat_sync',
-  preferredPlan: SubscriptionPlan = null,
-): EntitlementsSnapshot {
+function toEntitlements(customerInfo: CustomerInfo, config: RevenueCatConfig): Entitlements {
   const entitlementId = requireConfigValue(config.revenueCatEntitlementId, 'entitlement_id');
-  const entitlement = getActiveEntitlement(customerInfo, entitlementId);
+  const entitlement = customerInfo.entitlements.active[entitlementId] ?? null;
+  const updatedAt = customerInfo.requestDate ?? new Date().toISOString();
 
   if (!entitlement?.isActive) {
-    return resetToFreeEntitlements();
+    return createFreeEntitlements(updatedAt);
   }
 
-  const inferredPlan =
-    preferredPlan ??
-    inferPlanFromIdentifier(entitlement.productIdentifier) ??
-    inferPlanFromIdentifier(customerInfo.activeSubscriptions[0]) ??
-    null;
-
-  return activateRevenueCatPremium(
-    inferredPlan,
-    source,
-    customerInfo.requestDate ?? new Date().toISOString(),
-  );
+  return createPremiumEntitlements({
+    plan: planFromProductId(entitlement.productIdentifier),
+    source: 'store',
+    updatedAt,
+    expiresAt: entitlement.expirationDate ?? null,
+    willRenew: entitlement.willRenew,
+    inTrial: entitlement.periodType === 'TRIAL',
+  });
 }
 
-async function getRevenueCatOffering(config: RevenueCatConfig): Promise<PurchasesOffering> {
-  await ensureRevenueCatConfigured(config);
+async function getOffering(config: RevenueCatConfig): Promise<PurchasesOffering> {
+  await ensureConfigured(config);
 
-  const offeringId = requireConfigValue(config.revenueCatOfferingId, 'offering_id');
   const offerings = await Purchases.getOfferings();
-  const offering = offerings.all[offeringId] ?? offerings.current;
+  const offering =
+    (config.revenueCatOfferingId ? offerings.all[config.revenueCatOfferingId] : null) ?? offerings.current;
 
   if (!offering) {
-    throw new Error(`revenuecat_offering_not_found:${offeringId}`);
+    throw new Error('offering_not_found');
   }
-
   return offering;
 }
 
-function getRevenueCatPackage(
-  offering: PurchasesOffering,
-  plan: Exclude<SubscriptionPlan, null>,
-): PurchasesPackage | null {
-  if (plan === 'monthly') {
-    return (
-      offering.monthly ??
-      offering.availablePackages.find((candidate) => candidate.packageType === PACKAGE_TYPE.MONTHLY) ??
-      null
-    );
-  }
-
+function getPackage(offering: PurchasesOffering, plan: SubscriptionPlan): PurchasesPackage | null {
+  const packageType = plan === 'annual' ? PACKAGE_TYPE.ANNUAL : PACKAGE_TYPE.MONTHLY;
   return (
-    offering.annual ??
-    offering.availablePackages.find((candidate) => candidate.packageType === PACKAGE_TYPE.ANNUAL) ??
+    (plan === 'annual' ? offering.annual : offering.monthly) ??
+    offering.availablePackages.find((candidate) => candidate.packageType === packageType) ??
     null
   );
 }
 
-function toRevenueCatErrorMessage(error: unknown): string {
+const TRIAL_UNITS: Record<string, TrialUnit> = { DAY: 'day', WEEK: 'week', MONTH: 'month', YEAR: 'year' };
+
+function toOffer(plan: SubscriptionPlan, aPackage: PurchasesPackage, trialEligible: boolean): PlanOffer {
+  const { product } = aPackage;
+  const intro = product.introPrice;
+  const unit = intro ? TRIAL_UNITS[intro.periodUnit] : undefined;
+  // A trial is an introductory price of zero. Paid introductory prices are
+  // not announced: the purchase sheet shows them and the plan keeps its
+  // regular price here.
+  const hasFreeTrial = Boolean(intro && intro.price === 0 && unit && intro.periodNumberOfUnits > 0);
+
+  return {
+    plan,
+    productId: product.identifier,
+    priceString: product.priceString,
+    pricePerMonthString: plan === 'annual' ? product.pricePerMonthString ?? null : null,
+    trial:
+      trialEligible && hasFreeTrial && intro && unit
+        ? { count: intro.periodNumberOfUnits * Math.max(1, intro.cycles), unit }
+        : null,
+    isSample: false,
+  };
+}
+
+function toErrorCode(error: unknown): string {
   const purchasesError = error as Partial<PurchasesError> | undefined;
   const code = purchasesError?.code;
+  const codes = Purchases.PURCHASES_ERROR_CODE;
 
-  if (purchasesError?.userCancelled || code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) {
+  if (purchasesError?.userCancelled || code === codes.PURCHASE_CANCELLED_ERROR) {
     return 'purchase_cancelled';
   }
-
-  if (
-    code === Purchases.PURCHASES_ERROR_CODE.NETWORK_ERROR ||
-    code === Purchases.PURCHASES_ERROR_CODE.OFFLINE_CONNECTION_ERROR
-  ) {
+  if (code === codes.NETWORK_ERROR || code === codes.OFFLINE_CONNECTION_ERROR) {
     return 'network_error';
   }
-
-  if (code === Purchases.PURCHASES_ERROR_CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR) {
-    return 'test_store_purchase_failed';
+  if (code === codes.PAYMENT_PENDING_ERROR) {
+    return 'payment_pending';
+  }
+  if (code === codes.PURCHASE_NOT_ALLOWED_ERROR) {
+    return 'purchase_not_allowed';
+  }
+  if (code === codes.PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR) {
+    return 'product_unavailable';
+  }
+  if (code === codes.STORE_PROBLEM_ERROR) {
+    return 'store_problem';
   }
 
-  if (typeof purchasesError?.message === 'string' && purchasesError.message.trim().length > 0) {
-    return purchasesError.message.trim();
+  // Codes raised by this file (`offering_not_found`, ...) pass through.
+  if (error instanceof Error && /^[a-z_]+$/.test(error.message)) {
+    return error.message;
   }
-
-  return 'revenuecat_operation_failed';
+  return 'billing_failed';
 }
 
-export async function hydrateRevenueCatState(
-  config: RevenueCatConfig,
-): Promise<RevenueCatResult> {
+async function run<T>(operation: () => Promise<T>): Promise<T> {
   try {
-    await ensureRevenueCatConfigured(config);
-    const customerInfo = await Purchases.getCustomerInfo();
-    const entitlements = buildRevenueCatEntitlements(customerInfo, config, 'revenuecat_sync');
-
-    return {
-      entitlements,
-      lastAction:
-        entitlements.tier === 'premium'
-          ? 'Loaded RevenueCat customer state'
-          : 'No active RevenueCat entitlement',
-    };
+    return await operation();
   } catch (error) {
-    throw new Error(toRevenueCatErrorMessage(error));
+    throw new Error(toErrorCode(error));
   }
 }
 
-export async function purchaseRevenueCatPlan(
-  config: RevenueCatConfig,
-  plan: Exclude<SubscriptionPlan, null>,
-): Promise<RevenueCatResult> {
-  try {
-    const offering = await getRevenueCatOffering(config);
-    const aPackage = getRevenueCatPackage(offering, plan);
+export function fetchRevenueCatEntitlements(config: RevenueCatConfig): Promise<Entitlements> {
+  return run(async () => {
+    await ensureConfigured(config);
+    return toEntitlements(await Purchases.getCustomerInfo(), config);
+  });
+}
 
-    if (!aPackage) {
-      throw new Error(`revenuecat_package_not_found:${plan}`);
-    }
-
-    const purchase = await Purchases.purchasePackage(aPackage);
-    const entitlements = buildRevenueCatEntitlements(
-      purchase.customerInfo,
-      config,
-      'revenuecat_purchase',
-      plan,
+export function fetchRevenueCatOffers(config: RevenueCatConfig): Promise<PlanOffer[]> {
+  return run(async () => {
+    const offering = await getOffering(config);
+    const packages = PLANS.map((plan) => ({ plan, aPackage: getPackage(offering, plan) })).filter(
+      (entry): entry is { plan: SubscriptionPlan; aPackage: PurchasesPackage } => entry.aPackage !== null,
     );
 
-    return {
-      entitlements,
-      lastAction: `RevenueCat purchase completed (${plan})`,
-    };
-  } catch (error) {
-    throw new Error(toRevenueCatErrorMessage(error));
-  }
+    for (const { plan, aPackage } of packages) {
+      planByProductId.set(aPackage.product.identifier, plan);
+    }
+
+    // When eligibility cannot be confirmed the regular price is shown alone,
+    // so nobody is promised a trial the store will not grant.
+    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility(
+      packages.map(({ aPackage }) => aPackage.product.identifier),
+    ).catch(() => null);
+
+    return packages.map(({ plan, aPackage }) =>
+      toOffer(
+        plan,
+        aPackage,
+        eligibility?.[aPackage.product.identifier]?.status ===
+          INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE,
+      ),
+    );
+  });
 }
 
-export async function restoreRevenueCatState(
-  config: RevenueCatConfig,
-): Promise<RevenueCatResult> {
-  try {
-    await ensureRevenueCatConfigured(config);
-    const customerInfo = await Purchases.restorePurchases();
-    const entitlements = buildRevenueCatEntitlements(customerInfo, config, 'revenuecat_restore');
+export function purchaseRevenueCatPlan(config: RevenueCatConfig, plan: SubscriptionPlan): Promise<Entitlements> {
+  return run(async () => {
+    const aPackage = getPackage(await getOffering(config), plan);
+    if (!aPackage) {
+      throw new Error('product_unavailable');
+    }
 
-    return {
-      entitlements,
-      lastAction:
-        entitlements.tier === 'premium'
-          ? 'Restored RevenueCat purchases'
-          : 'No active RevenueCat purchases to restore',
-    };
-  } catch (error) {
-    throw new Error(toRevenueCatErrorMessage(error));
-  }
+    planByProductId.set(aPackage.product.identifier, plan);
+    const purchase = await Purchases.purchasePackage(aPackage);
+    return toEntitlements(purchase.customerInfo, config);
+  });
+}
+
+export function restoreRevenueCatPurchases(config: RevenueCatConfig): Promise<Entitlements> {
+  return run(async () => {
+    await ensureConfigured(config);
+    return toEntitlements(await Purchases.restorePurchases(), config);
+  });
+}
+
+// Renewals, cancellations and refunds reach the app through this listener
+// while it is open. Returns the function that stops listening.
+export function listenToRevenueCat(
+  config: RevenueCatConfig,
+  onChange: (entitlements: Entitlements) => void,
+): () => void {
+  const listener = (customerInfo: CustomerInfo) => {
+    try {
+      onChange(toEntitlements(customerInfo, config));
+    } catch {
+      // A malformed update is ignored; the next sync corrects the state.
+    }
+  };
+
+  let active = true;
+  void ensureConfigured(config)
+    .then(() => {
+      if (active) {
+        Purchases.addCustomerInfoUpdateListener(listener);
+      }
+    })
+    .catch(() => {});
+
+  return () => {
+    active = false;
+    try {
+      Purchases.removeCustomerInfoUpdateListener(listener);
+    } catch {
+      // The SDK was never configured, so there is nothing to remove.
+    }
+  };
+}
+
+// Opens Apple's own sheet to change or cancel the subscription.
+export function showRevenueCatSubscriptionManagement(): Promise<void> {
+  return run(() => Purchases.showManageSubscriptions());
 }
 
 export function resetRevenueCatClientForTests() {
   configuredApiKey = null;
+  planByProductId.clear();
 }

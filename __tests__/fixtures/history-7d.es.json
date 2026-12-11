@@ -1,0 +1,134 @@
+{
+  "schema_version": "reading.v2",
+  "lang": "es",
+  "window": "7d",
+  "from": "2026-12-04",
+  "to": "2026-12-11",
+  "points": [
+    {
+      "edition_date": "2026-12-04",
+      "as_of": "2026-12-03",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -19.5,
+      "changed": false,
+      "stress_average": -1.351,
+      "ust_10y": 5.08,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-05",
+      "as_of": "2026-12-04",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -13.5,
+      "changed": false,
+      "stress_average": -1.548,
+      "ust_10y": 5.01,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-08",
+      "as_of": "2026-12-07",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -1,
+      "changed": true,
+      "stress_average": -1.768,
+      "ust_10y": 5.01,
+      "aligned": 4,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "La lectura pasa a ser mixta"
+    },
+    {
+      "edition_date": "2026-12-10",
+      "as_of": "2026-12-09",
+      "origin": "published",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": 12.9,
+      "changed": false,
+      "stress_average": -1.816,
+      "ust_10y": 4.92,
+      "aligned": 5,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-12-11",
+      "as_of": "2026-12-10",
+      "origin": "published",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": 8.7,
+      "changed": false,
+      "stress_average": -1.778,
+      "ust_10y": 4.93,
+      "aligned": 5,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    }
+  ],
+  "stats": {
+    "editions": 5,
+    "reconstructed": 3,
+    "regime_changes": 1,
+    "editions_by_regime": {
+      "risk_on": 0,
+      "mixed": 3,
+      "risk_off": 2
+    }
+  }
+}

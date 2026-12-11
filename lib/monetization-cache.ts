@@ -1,25 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { EntitlementsSnapshot } from '@/lib/monetization';
+import { isEntitlements, type Entitlements } from '@/lib/monetization';
 
-const STORAGE_KEY = 'dineralflow:monetization:v1';
+// Last known subscription state. It only decides what the app shows in the
+// first moments after launch and when the store cannot be reached; the store
+// is always asked again.
 
-export async function readEntitlementsCache(): Promise<EntitlementsSnapshot | null> {
-  const value = await AsyncStorage.getItem(STORAGE_KEY);
+const STORAGE_KEY = 'dineralflow:entitlements:v2';
 
-  if (!value) {
-    return null;
-  }
-
+export async function readEntitlementsCache(): Promise<Entitlements | null> {
   try {
-    return JSON.parse(value) as EntitlementsSnapshot;
+    const value = await AsyncStorage.getItem(STORAGE_KEY);
+    const parsed = value ? (JSON.parse(value) as unknown) : null;
+    return isEntitlements(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
-export async function writeEntitlementsCache(snapshot: EntitlementsSnapshot): Promise<void> {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+export async function writeEntitlementsCache(entitlements: Entitlements): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(entitlements));
 }
 
 export async function clearEntitlementsCache(): Promise<void> {

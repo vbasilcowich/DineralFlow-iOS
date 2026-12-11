@@ -5,100 +5,52 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-jest.mock('expo-web-browser', () => ({
-  maybeCompleteAuthSession: jest.fn(),
-}));
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-jest.mock('expo-auth-session/providers/google', () => ({
-  useAuthRequest: jest.fn(() => [
-    { type: 'request' },
-    null,
-    jest.fn(async () => ({ type: 'dismiss' })),
-  ]),
-}));
-
-jest.mock('expo-apple-authentication', () => ({
-  isAvailableAsync: jest.fn(async () => true),
-  signInAsync: jest.fn(async () => ({
-    identityToken: 'apple-id-token',
-    authorizationCode: 'apple-auth-code',
-    email: 'apple@example.com',
-    fullName: {
-      givenName: 'Apple',
-      familyName: 'User',
-    },
-  })),
-  AppleAuthenticationScope: {
-    EMAIL: 'EMAIL',
-    FULL_NAME: 'FULL_NAME',
-  },
+// The phone's language list. Tests change it with
+// `(getLocales as jest.Mock).mockReturnValue([...])`.
+jest.mock('expo-localization', () => ({
+  getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-US' }]),
 }));
 
 jest.mock('react-native-purchases', () => {
+  const freeCustomerInfo = {
+    entitlements: { active: {}, all: {}, verification: 'NOT_REQUESTED' },
+    activeSubscriptions: [],
+    allPurchasedProductIdentifiers: [],
+    latestExpirationDate: null,
+    firstSeen: '2026-03-30T00:00:00Z',
+    originalAppUserId: '$RCAnonymousID:test',
+    requestDate: '2026-03-30T00:00:00Z',
+    allExpirationDates: {},
+    allPurchaseDates: {},
+    originalApplicationVersion: null,
+    originalPurchaseDate: null,
+    managementURL: null,
+    nonSubscriptionTransactions: [],
+    subscriptionsByProductIdentifier: {},
+  };
+
   const mockPurchases = {
     setLogLevel: jest.fn(async () => undefined),
     configure: jest.fn(),
     isConfigured: jest.fn(async () => true),
-    getCustomerInfo: jest.fn(async () => ({
-      entitlements: { active: {}, all: {}, verification: 'NOT_REQUESTED' },
-      activeSubscriptions: [],
-      allPurchasedProductIdentifiers: [],
-      latestExpirationDate: null,
-      firstSeen: '2026-03-30T00:00:00Z',
-      originalAppUserId: 'anonymous',
-      requestDate: '2026-03-30T00:00:00Z',
-      allExpirationDates: {},
-      allPurchaseDates: {},
-      originalApplicationVersion: null,
-      originalPurchaseDate: null,
-      managementURL: null,
-      nonSubscriptionTransactions: [],
-      subscriptionsByProductIdentifier: {},
-    })),
-    getOfferings: jest.fn(async () => ({
-      all: {},
-      current: null,
-    })),
-    purchasePackage: jest.fn(async () => ({
-      customerInfo: {
-        entitlements: { active: {}, all: {}, verification: 'NOT_REQUESTED' },
-        activeSubscriptions: [],
-        allPurchasedProductIdentifiers: [],
-        latestExpirationDate: null,
-        firstSeen: '2026-03-30T00:00:00Z',
-        originalAppUserId: 'anonymous',
-        requestDate: '2026-03-30T00:00:00Z',
-        allExpirationDates: {},
-        allPurchaseDates: {},
-        originalApplicationVersion: null,
-        originalPurchaseDate: null,
-        managementURL: null,
-        nonSubscriptionTransactions: [],
-        subscriptionsByProductIdentifier: {},
-      },
-      productIdentifier: 'monthly',
-    })),
-    restorePurchases: jest.fn(async () => ({
-      entitlements: { active: {}, all: {}, verification: 'NOT_REQUESTED' },
-      activeSubscriptions: [],
-      allPurchasedProductIdentifiers: [],
-      latestExpirationDate: null,
-      firstSeen: '2026-03-30T00:00:00Z',
-      originalAppUserId: 'anonymous',
-      requestDate: '2026-03-30T00:00:00Z',
-      allExpirationDates: {},
-      allPurchaseDates: {},
-      originalApplicationVersion: null,
-      originalPurchaseDate: null,
-      managementURL: null,
-      nonSubscriptionTransactions: [],
-      subscriptionsByProductIdentifier: {},
-    })),
+    getCustomerInfo: jest.fn(async () => freeCustomerInfo),
+    getOfferings: jest.fn(async () => ({ all: {}, current: null })),
+    checkTrialOrIntroductoryPriceEligibility: jest.fn(async () => ({})),
+    purchasePackage: jest.fn(async () => ({ customerInfo: freeCustomerInfo, productIdentifier: 'monthly' })),
+    restorePurchases: jest.fn(async () => freeCustomerInfo),
+    addCustomerInfoUpdateListener: jest.fn(),
+    removeCustomerInfoUpdateListener: jest.fn(() => true),
+    showManageSubscriptions: jest.fn(async () => undefined),
     PURCHASES_ERROR_CODE: {
       PURCHASE_CANCELLED_ERROR: '1',
+      STORE_PROBLEM_ERROR: '2',
+      PURCHASE_NOT_ALLOWED_ERROR: '3',
+      PRODUCT_NOT_AVAILABLE_FOR_PURCHASE_ERROR: '5',
       NETWORK_ERROR: '10',
+      PAYMENT_PENDING_ERROR: '20',
       OFFLINE_CONNECTION_ERROR: '35',
-      TEST_STORE_SIMULATED_PURCHASE_ERROR: '42',
     },
   };
 
@@ -107,10 +59,17 @@ jest.mock('react-native-purchases', () => {
     default: mockPurchases,
     LOG_LEVEL: {
       INFO: 'INFO',
+      WARN: 'WARN',
     },
     PACKAGE_TYPE: {
       MONTHLY: 'MONTHLY',
       ANNUAL: 'ANNUAL',
+    },
+    INTRO_ELIGIBILITY_STATUS: {
+      INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
+      INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+      INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+      INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS: 3,
     },
   };
 });
