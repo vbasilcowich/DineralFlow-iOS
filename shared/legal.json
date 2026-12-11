@@ -23,7 +23,7 @@
       "body": "DineralFlow has no accounts. It does not ask for your name, your email or any other personal data.",
       "points": [
         "On your device the app keeps the language you chose, the last reading received, whether Premium is active, whether you have seen the introduction and the days on which you opened a reading, which it uses only to decide when to ask for a rating. Deleting the app deletes all of it.",
-        "To fetch the reading the app calls our server, which is hosted on Cloudflare. The request says which language to answer in and carries no identifier of you or of your device. Like any internet service, the server sees the IP address of the connection.",
+        "To fetch the reading the app calls our server, which is hosted on Cloudflare. The request says which language to answer in and carries no identifier of you or of your device. Like any internet service, the server sees the IP address of the connection in order to answer; we keep no record of the requests.",
         "Purchases are handled by Apple. To check the subscription we use RevenueCat, which receives an anonymous identifier of the installation, technical details of the app and the device, and the details of the purchase.",
         "When you share a reading, the app hands the text to the app you choose. The rating prompt is shown by Apple, and your answer goes to Apple.",
         "The app has no advertising, and we add no analytics or tracking tools of our own."
@@ -73,7 +73,7 @@
       "body": "DineralFlow no tiene cuentas. No te pide tu nombre, tu correo ni ningún otro dato personal.",
       "points": [
         "En tu dispositivo la app guarda el idioma que elegiste, la última lectura recibida, si Premium está activo, si ya has visto la introducción y los días en que abriste una lectura, que solo usa para decidir cuándo pedirte una valoración. Al borrar la app se borra todo.",
-        "Para obtener la lectura, la app consulta nuestro servidor, alojado en Cloudflare. La petición indica en qué idioma responder y no lleva ningún identificador tuyo ni de tu dispositivo. Como cualquier servicio de internet, el servidor ve la dirección IP de la conexión.",
+        "Para obtener la lectura, la app consulta nuestro servidor, alojado en Cloudflare. La petición indica en qué idioma responder y no lleva ningún identificador tuyo ni de tu dispositivo. Como cualquier servicio de internet, el servidor ve la dirección IP de la conexión para poder responder; no guardamos ningún registro de las peticiones.",
         "Las compras las gestiona Apple. Para comprobar la suscripción usamos RevenueCat, que recibe un identificador anónimo de la instalación, datos técnicos de la app y del dispositivo, y los datos de la compra.",
         "Cuando compartes una lectura, la app entrega el texto a la app que elijas. La petición de valoración la muestra Apple, y tu respuesta va a Apple.",
         "La app no tiene publicidad, y no añadimos herramientas propias de analítica ni de seguimiento."

@@ -3,8 +3,13 @@ main = "src/index.mjs"
 compatibility_date = "2026-05-05"
 workers_dev = true
 
+# The Worker keeps its own log lines (one per scheduled run, and errors) but
+# no record of the requests it answers. An invocation log would hold the
+# address asked for and the IP address of every reader for days, and the
+# privacy policy says that no record of the requests is kept.
 [observability.logs]
 enabled = true
+invocation_logs = false
 
 # One edition a day at most. The four runs are retries: each one publishes
 # only if a source has new data and today's edition does not exist yet.

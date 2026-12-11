@@ -81,6 +81,26 @@ test("pages: the legal texts say the same things in both languages", () => {
   }
 });
 
+test("pages: the Worker keeps no record of requests, as the privacy policy says", () => {
+  assert.match(legal.en.privacy.points[1], /we keep no record of the requests/);
+  assert.match(legal.es.privacy.points[1], /no guardamos ningún registro de las peticiones/);
+
+  // Cloudflare's invocation logs would store the address and the headers of
+  // every request, the IP address among them, for days. They stay off.
+  const config = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const logs = config.slice(config.indexOf("[observability.logs]")).split(/\n\s*\n/)[0];
+  assert.match(logs, /^enabled = true$/m);
+  assert.match(logs, /^invocation_logs = false$/m);
+
+  // And nothing the Worker writes by itself is about a request or its sender.
+  for (const file of ["index.mjs", "router.mjs", "pages.mjs", "pipeline.mjs"]) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    for (const [line] of source.matchAll(/console\.\w+\([^\n]*/g)) {
+      assert.doesNotMatch(line, /headers|request\.url|url\.search|cf-connecting-ip/, `${file}: ${line}`);
+    }
+  }
+});
+
 test("pages: the language comes from the address, then from the browser, then English", async () => {
   const app = site();
   const language = async (path, acceptLanguage) => {

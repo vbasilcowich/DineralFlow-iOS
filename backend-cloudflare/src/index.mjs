@@ -9,6 +9,12 @@ export default {
   },
 
   scheduled(_event, env, ctx) {
-    ctx.waitUntil(runEdition({ store: new D1Store(env.DB) }));
+    // One line per run, so the schedule can be followed in the logs. A run
+    // that fails is reported by the runtime as an uncaught exception.
+    ctx.waitUntil(
+      runEdition({ store: new D1Store(env.DB) }).then((outcome) => {
+        console.log("edition_run", JSON.stringify(outcome));
+      }),
+    );
   },
 };

@@ -102,6 +102,14 @@ variables opcionales, en `[vars]` de `wrangler.toml` o en el panel de Cloudflare
 Las dos acaban en una página pública. Un valor que no sea una dirección de correo, o una dirección
 de `apps.apple.com`, se ignora.
 
+## Registros
+
+El Worker escribe una línea por cada ejecución programada (`edition_run`, con su resultado) y los
+errores. No guarda ningún registro de las peticiones que responde: los registros de invocación de
+Cloudflare están desactivados en `wrangler.toml` (`invocation_logs = false`), porque conservarían
+durante días la dirección pedida y la IP de cada lector, y la política de privacidad dice que no se
+guarda ningún registro de las peticiones. Una prueba impide activarlos por descuido.
+
 ## Puesta en marcha en local
 
 ```bash
