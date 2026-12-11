@@ -1,0 +1,103 @@
+{
+  "updated": "2026-12-11",
+  "en": {
+    "terms": {
+      "title": "Terms of use",
+      "body": "DineralFlow is an information tool. It describes public market data and does not give personal financial advice or carry out trades.",
+      "points": [
+        "We do not guarantee that the service is always available, that it is free of errors or that it arrives without delay.",
+        "The sources can be late, stop publishing or revise their data afterwards.",
+        "Premium is an auto-renewing subscription sold through the App Store. Apple handles the payment, the renewal and the refunds.",
+        "The licence to use the app is Apple’s standard licence agreement for apps (EULA).",
+        "Before any financial decision, check the information yourself and consider independent advice."
+      ],
+      "links": [
+        {
+          "label": "Apple’s standard licence agreement (EULA)",
+          "url": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "body": "DineralFlow has no accounts. It does not ask for your name, your email or any other personal data.",
+      "points": [
+        "On your device the app keeps the language you chose, the last reading received, whether Premium is active, whether you have seen the introduction and the days on which you opened a reading, which it uses only to decide when to ask for a rating. Deleting the app deletes all of it.",
+        "To fetch the reading the app calls our server, which is hosted on Cloudflare. The request says which language to answer in and carries no identifier of you or of your device. Like any internet service, the server sees the IP address of the connection.",
+        "Purchases are handled by Apple. To check the subscription we use RevenueCat, which receives an anonymous identifier of the installation, technical details of the app and the device, and the details of the purchase.",
+        "When you share a reading, the app hands the text to the app you choose. The rating prompt is shown by Apple, and your answer goes to Apple.",
+        "The app has no advertising, and we add no analytics or tracking tools of our own."
+      ]
+    },
+    "sources": {
+      "title": "Sources and attribution",
+      "body": "The reading is built only from public data released by official bodies of the United States. DineralFlow is not affiliated with them and they do not endorse it.",
+      "points": [
+        "Office of Financial Research (US Treasury): Financial Stress Index.",
+        "US Department of the Treasury: daily Treasury yield curves, nominal and real.",
+        "Commodity Futures Trading Commission: weekly Commitments of Traders reports.",
+        "Each edition shows the date of the latest data from every source."
+      ]
+    },
+    "disclaimer": {
+      "title": "Financial notice",
+      "body": "DineralFlow is not a broker or a financial adviser. The reading describes public data and is not a recommendation to buy or sell anything.",
+      "points": [
+        "The app does not carry out trades or give advice adapted to your situation.",
+        "The score and the signal counts sum up data that is already public. They are not a probability of profit and they do not predict prices.",
+        "The data arrives with the delay of each source, so the reading describes the recent past.",
+        "Before any financial decision, check the information yourself and consider independent advice."
+      ]
+    }
+  },
+  "es": {
+    "terms": {
+      "title": "Términos de uso",
+      "body": "DineralFlow es una herramienta informativa. Describe datos públicos de mercado y no ofrece asesoramiento financiero personal ni ejecuta operaciones.",
+      "points": [
+        "No garantizamos que el servicio esté siempre disponible, que no tenga errores ni que llegue sin retraso.",
+        "Las fuentes pueden retrasarse, dejar de publicar o revisar sus datos más adelante.",
+        "Premium es una suscripción de renovación automática que se vende a través de la App Store. Apple gestiona el pago, la renovación y los reembolsos.",
+        "La licencia de uso de la app es el contrato de licencia estándar de Apple para apps (EULA).",
+        "Antes de tomar una decisión financiera, comprueba la información por tu cuenta y valora pedir asesoramiento independiente."
+      ],
+      "links": [
+        {
+          "label": "Contrato de licencia estándar de Apple (EULA)",
+          "url": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "body": "DineralFlow no tiene cuentas. No te pide tu nombre, tu correo ni ningún otro dato personal.",
+      "points": [
+        "En tu dispositivo la app guarda el idioma que elegiste, la última lectura recibida, si Premium está activo, si ya has visto la introducción y los días en que abriste una lectura, que solo usa para decidir cuándo pedirte una valoración. Al borrar la app se borra todo.",
+        "Para obtener la lectura, la app consulta nuestro servidor, alojado en Cloudflare. La petición indica en qué idioma responder y no lleva ningún identificador tuyo ni de tu dispositivo. Como cualquier servicio de internet, el servidor ve la dirección IP de la conexión.",
+        "Las compras las gestiona Apple. Para comprobar la suscripción usamos RevenueCat, que recibe un identificador anónimo de la instalación, datos técnicos de la app y del dispositivo, y los datos de la compra.",
+        "Cuando compartes una lectura, la app entrega el texto a la app que elijas. La petición de valoración la muestra Apple, y tu respuesta va a Apple.",
+        "La app no tiene publicidad, y no añadimos herramientas propias de analítica ni de seguimiento."
+      ]
+    },
+    "sources": {
+      "title": "Fuentes y atribución",
+      "body": "La lectura se construye solo con datos públicos de organismos oficiales de Estados Unidos. DineralFlow no está afiliada a ellos ni cuenta con su respaldo.",
+      "points": [
+        "Office of Financial Research (Tesoro de EE. UU.): índice de estrés financiero.",
+        "Departamento del Tesoro de EE. UU.: curvas diarias de rendimiento, nominales y reales.",
+        "Commodity Futures Trading Commission: informes semanales Commitments of Traders.",
+        "Cada edición muestra la fecha del último dato de cada fuente."
+      ]
+    },
+    "disclaimer": {
+      "title": "Aviso financiero",
+      "body": "DineralFlow no es un bróker ni un asesor financiero. La lectura describe datos públicos y no es una recomendación de comprar ni de vender nada.",
+      "points": [
+        "La app no ejecuta operaciones ni da consejos adaptados a tu situación.",
+        "La puntuación y los recuentos de señales resumen datos que ya son públicos. No son una probabilidad de ganar ni predicen precios.",
+        "Los datos llegan con el retraso de cada fuente, así que la lectura describe el pasado reciente.",
+        "Antes de tomar una decisión financiera, comprueba la información por tu cuenta y valora pedir asesoramiento independiente."
+      ]
+    }
+  }
+}

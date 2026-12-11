@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as StoreReview from 'expo-store-review';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import HomeScreen from '@/app/index';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -598,5 +598,35 @@ describe('home screen', () => {
       '/legal/terms',
       '/legal/privacy',
     ]);
+  });
+
+  it.each([
+    ['es', 'Ayuda y contacto'],
+    ['en', 'Help and contact'],
+  ] as const)('opens the help page of the backend in the browser, in %s', async (language, name) => {
+    mockApi();
+    renderWithProviders(<HomeScreen />, { language });
+    await screen.findByTestId('regime-hero');
+
+    fireEvent.press(screen.getByRole('link', { name }));
+
+    expect((Linking.openURL as jest.Mock).mock.calls).toEqual([[`${API_BASE_URL}/support?lang=${language}`]]);
+    // It leaves the app: nothing is pushed on top of the reading.
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('opens the page of a source, and only if it is a web address', async () => {
+    const tampered = structuredClone(READING_ES) as Reading;
+    tampered.sources[1].url = 'javascript:alert(1)';
+    mockApi({ snapshot: () => jsonResponse(tampered) });
+    renderWithProviders(<HomeScreen />, { language: 'es' });
+    await screen.findByTestId('regime-hero');
+
+    fireEvent.press(screen.getByTestId(`source-${tampered.sources[1].key}`));
+    expect(Linking.openURL).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByTestId(`source-${tampered.sources[0].key}`));
+    expect((Linking.openURL as jest.Mock).mock.calls).toEqual([[READING_ES.sources[0].url]]);
+    expect(READING_ES.sources[0].url).toMatch(/^https:\/\//);
   });
 });

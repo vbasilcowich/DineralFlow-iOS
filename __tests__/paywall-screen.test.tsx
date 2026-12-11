@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import PaywallScreen from '@/app/paywall';
 import { createFreeEntitlements, type Entitlements } from '@/lib/monetization';
@@ -8,7 +9,14 @@ import {
   type EntitlementsCache,
 } from '@/lib/subscription-driver';
 
-import { createFakeDriver, createPremiumDriver, renderWithProviders, STORE_OFFERS, storePremium } from './support/harness';
+import {
+  createFakeDriver,
+  createPremiumDriver,
+  renderWithProviders,
+  setEnv,
+  STORE_OFFERS,
+  storePremium,
+} from './support/harness';
 
 const mockRouter = {
   push: jest.fn(),
@@ -276,6 +284,19 @@ describe('paywall screen', () => {
       fireEvent.press(screen.getByTestId('paywall-open-privacy'));
 
       expect(mockRouter.push.mock.calls.map(([href]) => href)).toEqual(['/legal/terms', '/legal/privacy']);
+    });
+
+    it('offers help next to the plans, on the page the backend serves', async () => {
+      const original = process.env.EXPO_PUBLIC_API_BASE_URL;
+      setEnv('EXPO_PUBLIC_API_BASE_URL', 'https://api.example.test');
+      renderWithProviders(<PaywallScreen />, { language: 'es' });
+      await screen.findByTestId('paywall-plan-annual');
+
+      fireEvent.press(screen.getByRole('link', { name: 'Ayuda y contacto' }));
+      setEnv('EXPO_PUBLIC_API_BASE_URL', original);
+
+      expect((Linking.openURL as jest.Mock).mock.calls).toEqual([['https://api.example.test/support?lang=es']]);
+      expect(mockRouter.push).not.toHaveBeenCalled();
     });
 
     it('goes back to where the reader came from', async () => {

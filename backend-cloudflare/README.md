@@ -1,9 +1,10 @@
 # DineralFlow: backend en Cloudflare
 
-Un Worker con una base D1 que hace dos cosas:
+Un Worker con una base D1 que hace tres cosas:
 
 1. Una tarea programada lee tres fuentes públicas y publica como mucho **una edición al día**.
 2. Una API de solo lectura sirve la última edición y el archivo de ediciones a la app de iOS.
+3. Sirve las páginas web que acompañan a la app: ayuda, política de privacidad y términos.
 
 No hay cuentas de usuario, ni datos de demostración, ni proveedores de datos de pago. No usa ninguna
 dependencia en ejecución; `wrangler` es la única dependencia de desarrollo.
@@ -73,6 +74,34 @@ Las fechas previstas salen del calendario habitual de cada fuente (`publicationC
 `src/engine.mjs`) y no tienen en cuenta los festivos de EE. UU.: son una previsión, no un compromiso.
 Los tres campos son añadidos opcionales de `reading.v2`; una app que no los conozca los ignora.
 
+## Páginas públicas
+
+App Store Connect pide una dirección web para la política de privacidad y otra de soporte. Las sirve
+este mismo Worker, en español e inglés (`?lang=es|en`; sin el parámetro, el idioma del navegador):
+
+| Ruta | Página |
+| --- | --- |
+| `/` | Portada |
+| `/support` | Ayuda y contacto: preguntas habituales y cómo escribirnos |
+| `/privacy` | Política de privacidad |
+| `/terms` | Términos de uso |
+| `/disclaimer`, `/sources` | Aviso financiero y fuentes |
+
+Los textos legales son los mismos que muestra la app: los dos los leen de `shared/legal.json`, en la
+raíz del repositorio, así que no pueden decir cosas distintas. Al cambiarlos, cambia también su
+fecha (`updated`).
+
+Las páginas son HTML sin scripts, sin cookies y sin nada cargado de otro sitio. Admiten dos
+variables opcionales, en `[vars]` de `wrangler.toml` o en el panel de Cloudflare:
+
+| Variable | Para qué |
+| --- | --- |
+| `SUPPORT_EMAIL` | Dirección de contacto, en `/support` y al pie de todas las páginas. La revisión de la App Store pide una forma de contacto en la página de soporte. |
+| `APP_STORE_URL` | Enlace a la ficha de la app, en la portada. |
+
+Las dos acaban en una página pública. Un valor que no sea una dirección de correo, o una dirección
+de `apps.apple.com`, se ignora.
+
 ## Puesta en marcha en local
 
 ```bash
@@ -134,6 +163,7 @@ src/present.mjs        forma de las respuestas de la API
 src/pipeline.mjs       tarea programada
 src/store.mjs          D1 y su equivalente en memoria para las pruebas
 src/router.mjs         rutas
+src/pages.mjs          páginas públicas: ayuda, privacidad, términos, aviso y fuentes
 src/reconstruct.mjs    reconstrucción de ediciones pasadas
 scripts/backfill.mjs   carga inicial
 ```

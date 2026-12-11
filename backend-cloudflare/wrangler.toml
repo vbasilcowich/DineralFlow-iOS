@@ -11,6 +11,15 @@ enabled = true
 [triggers]
 crons = ["0 */6 * * *"]
 
+# What the public pages (/support, /privacy, /terms) show besides their text.
+# Both are optional and both end up on a public page.
+#   SUPPORT_EMAIL: the address readers can write to. App Review asks for a
+#     way to contact you on the support page.
+#   APP_STORE_URL: the page of the app on the App Store, once it has one.
+# [vars]
+# SUPPORT_EMAIL = "support@example.com"
+# APP_STORE_URL = "https://apps.apple.com/app/id0000000000"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dineralflow"

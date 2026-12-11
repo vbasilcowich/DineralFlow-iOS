@@ -1,10 +1,11 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Pill, SectionCard } from '@/components/shell';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';
+import { openWebPage } from '@/lib/links';
 import type { Reading } from '@/lib/reading-api';
 import { daysSince, formatLongDate, statusTone } from '@/lib/reading-format';
 
@@ -22,12 +23,8 @@ export function SourcesCard({ reading }: { reading: Reading }) {
             accessibilityRole="link"
             accessibilityLabel={`${source.name}. ${source.publisher}`}
             accessibilityHint={copy.sources.openHint}
-            onPress={() => {
-              // Only web addresses are ever opened, whatever the server sends.
-              if (/^https:\/\//i.test(source.url)) {
-                void Linking.openURL(source.url).catch(() => {});
-              }
-            }}
+            // Only web addresses are ever opened, whatever the server sends.
+            onPress={() => openWebPage(source.url)}
             style={({ pressed }) => [styles.source, pressed && styles.sourcePressed]}
             testID={`source-${source.key}`}>
             <View style={styles.sourceText}>

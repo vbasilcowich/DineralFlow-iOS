@@ -5,10 +5,12 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { BackButton } from '@/components/back-button';
 import { Screen } from '@/components/screen';
 import { ActionButton, Notice, Pill, SectionCard } from '@/components/shell';
+import { WebLink } from '@/components/web-link';
 import { shellPalette } from '@/constants/shell';
 import { useMonetization, type MonetizationNotice } from '@/hooks/use-monetization';
 import { messageForCode, useCopy, type AppCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';
+import { supportUrl } from '@/lib/links';
 import {
   isPremiumFeature,
   PREMIUM_FEATURES,
@@ -26,6 +28,7 @@ function noticeText(notice: MonetizationNotice, copy: AppCopy): string {
 
 export default function PaywallScreen() {
   const copy = useCopy();
+  const { language } = useLanguage();
   const monetization = useMonetization();
   const params = useLocalSearchParams<{ feature?: string | string[] }>();
   const requested = Array.isArray(params.feature) ? params.feature[0] : params.feature;
@@ -82,6 +85,7 @@ export default function PaywallScreen() {
         <View style={styles.links}>
           <LegalLink label={copy.paywall.terms} href="/legal/terms" testID="paywall-open-terms" />
           <LegalLink label={copy.paywall.privacy} href="/legal/privacy" testID="paywall-open-privacy" />
+          <WebLink label={copy.common.support} url={supportUrl(language)} testID="paywall-support" />
         </View>
       </SectionCard>
     </Screen>

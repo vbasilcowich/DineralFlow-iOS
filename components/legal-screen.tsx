@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BackButton } from '@/components/back-button';
 import { Screen } from '@/components/screen';
 import { BulletList, SectionCard } from '@/components/shell';
+import { WebLink } from '@/components/web-link';
 import { shellPalette } from '@/constants/shell';
 import { useCopy, type AppCopy } from '@/lib/copy';
 
@@ -24,6 +25,9 @@ export function LegalScreen({ document }: { document: LegalDocument }) {
       </View>
       <SectionCard body={text.body}>
         <BulletList items={text.points} />
+        {text.links?.map((link) => (
+          <WebLink key={link.url} label={link.label} url={link.url} testID={`legal-link-${document}`} />
+        ))}
       </SectionCard>
     </Screen>
   );

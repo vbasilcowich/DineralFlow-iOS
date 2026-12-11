@@ -1,4 +1,5 @@
 import { COPY, messageForCode } from '@/lib/copy';
+import legalTexts from '@/shared/legal.json';
 
 import { HISTORY_30D_ES, HISTORY_7D_ES, READING_EN, READING_ES } from './support/harness';
 
@@ -145,6 +146,20 @@ describe('interface copy', () => {
     expect(COPY.en.share.regime('Mixed reading', '+9')).toBe('Mixed reading (score +9)');
     expect(COPY.es.change.next('12 de diciembre')).toBe('Próxima edición prevista: 12 de diciembre');
     expect(COPY.en.sources.next('December 12')).toBe('Next data expected: December 12');
+  });
+
+  it('shows the legal texts that the web pages publish, word for word', () => {
+    for (const language of ['en', 'es'] as const) {
+      const { eyebrow, ...texts } = COPY[language].legal;
+
+      expect(eyebrow.length).toBeGreaterThan(0);
+      expect(texts).toEqual(legalTexts[language]);
+      expect(Object.keys(texts).sort()).toEqual(['disclaimer', 'privacy', 'sources', 'terms']);
+      // What the app keeps on the device is all named in the policy.
+      expect(texts.privacy.points[0]).toMatch(/introduction|introducción/);
+      expect(texts.privacy.points[0]).toMatch(/rating|valoración/);
+    }
+    expect(legalTexts.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('offers under Premium only what is not already open', () => {

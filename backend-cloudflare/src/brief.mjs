@@ -128,6 +128,12 @@ export function formatDate(isoDate, lang) {
   return lang === "es" ? `${day} de ${MONTHS.es[month - 1]}` : `${MONTHS.en[month - 1]} ${day}`;
 }
 
+// With the year, for a date that is not read next to an edition.
+export function formatFullDate(isoDate, lang) {
+  const year = Number(isoDate.slice(0, 4));
+  return lang === "es" ? `${formatDate(isoDate, lang)} de ${year}` : `${formatDate(isoDate, lang)}, ${year}`;
+}
+
 // Spanish uses a decimal comma; negative numbers get a real minus sign.
 export function formatNumber(value, lang, { digits = 2, signed = false } = {}) {
   const fixed = Math.abs(value).toFixed(digits);

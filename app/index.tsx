@@ -14,12 +14,14 @@ import { StressCard } from '@/components/reading/stress-card';
 import { Columns, Screen } from '@/components/screen';
 import { ActionButton, Notice } from '@/components/shell';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { WebLink } from '@/components/web-link';
 import { shellPalette } from '@/constants/shell';
 import { useMonetization } from '@/hooks/use-monetization';
 import { useReading } from '@/hooks/use-reading';
 import { useReviewPrompt } from '@/hooks/use-review-prompt';
 import { messageForCode, useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';
+import { supportUrl } from '@/lib/links';
 import type { PremiumFeature } from '@/lib/monetization';
 import { daysSince, formatClockTime, formatLocalDate, formatLongDate } from '@/lib/reading-format';
 import { shareReading } from '@/lib/share';
@@ -161,6 +163,7 @@ export default function HomeScreen() {
           <FooterLink label={copy.home.legalDisclaimer} href="/legal/disclaimer" />
           <FooterLink label={copy.home.legalTerms} href="/legal/terms" />
           <FooterLink label={copy.home.legalPrivacy} href="/legal/privacy" />
+          <WebLink label={copy.common.support} url={supportUrl(language)} testID="home-support" />
         </View>
       </View>
     </Screen>

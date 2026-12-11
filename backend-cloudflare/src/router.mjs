@@ -1,9 +1,11 @@
 import { HISTORY_WINDOWS, SCHEMA_VERSION, SUPPORTED_LANGUAGES } from "./catalog.mjs";
+import { PAGE_PATHS, page, siteConfig } from "./pages.mjs";
 import { presentHistory, presentReading } from "./present.mjs";
 import { addDays } from "./stats.mjs";
 
-// The public, read-only API of the app. There are no accounts and nothing
-// here writes: editions are published by the scheduled job only.
+// The public, read-only API of the app, and the few web pages that go with
+// it. There are no accounts and nothing here writes: editions are published
+// by the scheduled job only.
 
 const DEFAULT_LANGUAGE = "en";
 const DEFAULT_WINDOW = "30d";
@@ -62,7 +64,7 @@ async function history(url, store, today) {
   return json(presentHistory({ rows, window, from, to: today, lang: languageOf(url) }), 200, READ_HEADERS);
 }
 
-export function createHandler(store, { now = () => new Date() } = {}) {
+export function createHandler(store, { now = () => new Date(), site = siteConfig() } = {}) {
   return {
     async fetch(request) {
       const url = new URL(request.url);
@@ -71,6 +73,7 @@ export function createHandler(store, { now = () => new Date() } = {}) {
         "/health": () => health(store),
         "/api/dashboard/snapshot": () => snapshot(url, store),
         "/api/dashboard/history": () => history(url, store, now().toISOString().slice(0, 10)),
+        ...Object.fromEntries(PAGE_PATHS.map((pagePath) => [pagePath, () => page(pagePath, request, url, site)])),
       };
 
       const route = routes[path];

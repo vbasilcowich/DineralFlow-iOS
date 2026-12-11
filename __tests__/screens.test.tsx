@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import * as ReactNative from 'react-native';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import MethodScreen from '@/app/method';
 import LegalDisclaimerScreen from '@/app/legal/disclaimer';
@@ -102,6 +102,26 @@ describe('screens', () => {
         for (const point of text.points) {
           expect(screen.getByText(point)).toBeOnTheScreen();
         }
+        view.unmount();
+      }
+    });
+
+    it('links the terms to the licence agreement of Apple, and nothing else to anywhere', () => {
+      for (const language of ['es', 'en'] as const) {
+        const view = renderIn(language, <LegalTermsScreen />);
+        const [licence] = COPY[language].legal.terms.links ?? [];
+
+        fireEvent.press(screen.getByRole('link', { name: licence.label }));
+        expect((Linking.openURL as jest.Mock).mock.calls.at(-1)).toEqual([
+          'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+        ]);
+        view.unmount();
+      }
+
+      for (const [name, Document] of documents.filter(([name]) => name !== 'terms')) {
+        const view = renderIn('es', <Document />);
+        expect(COPY.es.legal[name].links).toBeUndefined();
+        expect(screen.queryByRole('link')).toBeNull();
         view.unmount();
       }
     });
