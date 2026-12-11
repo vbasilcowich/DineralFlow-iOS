@@ -14,6 +14,9 @@
     "ios": {
       "bundleIdentifier": "com.dineralflow.ios",
       "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleLocalizations": [
           "en",

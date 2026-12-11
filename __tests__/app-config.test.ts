@@ -1,11 +1,36 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 
 import appConfig from '../app.json';
 import packageJson from '../package.json';
 
 const root = join(__dirname, '..');
 const expo = appConfig.expo as Record<string, unknown> & typeof appConfig.expo;
+
+// Reads a PNG as the icon script writes it: 8 bits a channel, rows unfiltered.
+function readPng(file: string) {
+  const bytes = readFileSync(file);
+  const chunks: { type: string; data: Buffer }[] = [];
+  for (let at = 8; at < bytes.length; ) {
+    const length = bytes.readUInt32BE(at);
+    chunks.push({ type: bytes.toString('ascii', at + 4, at + 8), data: bytes.subarray(at + 8, at + 8 + length) });
+    at += 12 + length;
+  }
+
+  const header = chunks.find((chunk) => chunk.type === 'IHDR')!.data;
+  const [width, height, depth, colourType] = [header.readUInt32BE(0), header.readUInt32BE(4), header[8], header[9]];
+  const channels = colourType === 6 ? 4 : 3;
+  const rows = inflateSync(Buffer.concat(chunks.filter((chunk) => chunk.type === 'IDAT').map((chunk) => chunk.data)));
+  const pixel = (x: number, y: number) => {
+    const start = y * (width * channels + 1) + 1 + x * channels;
+    return [...rows.subarray(start, start + channels)];
+  };
+
+  return { width, height, depth, colourType, rows, pixel };
+}
 
 describe('app config', () => {
   it('keeps the identity the App Store and the deep links depend on', () => {
@@ -42,6 +67,48 @@ describe('app config', () => {
 
     expect(existsSync(join(root, expo.icon))).toBe(true);
     expect(existsSync(join(root, splashImage))).toBe(true);
+  });
+
+  it('says that the app only uses the encryption of the system', () => {
+    // HTTPS only. Without this, TestFlight asks about encryption on every upload.
+    expect(expo.ios.config).toEqual({ usesNonExemptEncryption: false });
+  });
+});
+
+describe('icon and launch image', () => {
+  const icon = readPng(join(root, expo.icon));
+  const launch = readPng(join(root, 'assets', 'images', 'splash-icon.png'));
+
+  it('has an icon the App Store accepts: 1024 points, square and fully opaque', () => {
+    expect([icon.width, icon.height, icon.depth]).toEqual([1024, 1024, 8]);
+    // Colour type 2 is plain colour, with no transparency at all.
+    expect(icon.colourType).toBe(2);
+    // The background reaches every corner: iOS rounds the icon by itself.
+    for (const [x, y] of [[0, 0], [1023, 0], [0, 1023], [1023, 1023]]) {
+      const [red, green, blue] = icon.pixel(x, y);
+      expect(red + green + blue).toBeLessThan(200);
+    }
+    // The needle of the gauge, in the middle, is light on that dark background.
+    expect(icon.pixel(512, 667).reduce((sum, value) => sum + value)).toBeLessThan(200);
+    expect(icon.pixel(512, 700).reduce((sum, value) => sum + value)).toBeGreaterThan(650);
+  });
+
+  it('has a launch image that lets the background colour of the app show', () => {
+    expect([launch.width, launch.height, launch.depth, launch.colourType]).toEqual([1024, 1024, 8, 6]);
+    expect(launch.pixel(0, 0)[3]).toBe(0);
+    expect(launch.pixel(512, 760)[3]).toBe(255);
+  });
+
+  it('keeps both exactly as the script draws them', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'dineralflow-icon-'));
+    try {
+      execFileSync(process.execPath, [join(root, 'scripts', 'make-icon.mjs'), folder], { stdio: 'pipe' });
+
+      expect(readPng(join(folder, 'icon.png')).rows.equals(icon.rows)).toBe(true);
+      expect(readPng(join(folder, 'splash-icon.png')).rows.equals(launch.rows)).toBe(true);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

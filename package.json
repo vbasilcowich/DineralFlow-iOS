@@ -13,6 +13,7 @@
     "test": "jest --runInBand",
     "test:live": "jest --runInBand __tests__/live-worker.test.tsx",
     "doctor": "npx expo-doctor",
+    "icon": "node scripts/make-icon.mjs",
     "backend:cf:test": "npm --prefix backend-cloudflare test",
     "backend:cf:dev": "npm --prefix backend-cloudflare run dev",
     "backend:cf:deploy": "npm --prefix backend-cloudflare run deploy",
