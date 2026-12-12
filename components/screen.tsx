@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,31 +19,43 @@ type ScreenProps = {
   refreshControl?: ReactElement<RefreshControlProps>;
   // Keeps a text screen at reading width even on an iPad.
   readingWidth?: boolean;
+  // A message shown at the top about something the reader has just done lower
+  // down. When one appears, the screen goes back up to it.
+  messageAtTop?: unknown;
 };
 
-// The scrolling frame every screen shares: it clears the status bar and the
-// sensor housing, centres the content and caps its width.
-export function Screen({ children, refreshControl, readingWidth = false }: ScreenProps) {
+// The scrolling frame every screen shares: it centres the content and caps its
+// width. The frame itself starts below the status bar and the sensor housing,
+// so what scrolls up is cut off there instead of passing under the clock.
+export function Screen({ children, refreshControl, readingWidth = false, messageAtTop }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const isWide = useWideLayout();
   const maxWidth = isWide && !readingWidth ? WIDE_CONTENT_MAX_WIDTH : isWide ? 720 : NARROW_CONTENT_MAX_WIDTH;
+  const scroll = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (messageAtTop) {
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [messageAtTop]);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[
-        styles.content,
-        {
-          maxWidth,
-          paddingTop: insets.top + 16,
-          paddingLeft: Math.max(insets.left, isWide ? 24 : 18),
-          paddingRight: Math.max(insets.right, isWide ? 24 : 18),
-        },
-      ]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={refreshControl}>
-      {children}
-    </ScrollView>
+    <View style={[styles.screen, { paddingTop: insets.top }]} testID="screen-frame">
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={[
+          styles.content,
+          {
+            maxWidth,
+            paddingLeft: Math.max(insets.left, isWide ? 24 : 18),
+            paddingRight: Math.max(insets.right, isWide ? 24 : 18),
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -81,6 +93,7 @@ const styles = StyleSheet.create({
   content: {
     width: '100%',
     alignSelf: 'center',
+    paddingTop: 16,
     paddingBottom: 28,
     gap: 18,
   },

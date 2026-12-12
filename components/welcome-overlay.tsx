@@ -68,9 +68,19 @@ function WelcomePages() {
             onPress={() => (isLast ? close() : setIndex(index + 1))}
             testID="welcome-next"
           />
-          {isLast ? null : (
-            <ActionButton label={copy.welcome.skip} stretch onPress={close} testID="welcome-skip" />
-          )}
+          {/* On the last page the button stays, unseen, so the text above does not jump. */}
+          <View
+            accessibilityElementsHidden={isLast}
+            importantForAccessibility={isLast ? 'no-hide-descendants' : 'auto'}
+            style={isLast && styles.unseen}>
+            <ActionButton
+              label={copy.welcome.skip}
+              stretch
+              disabled={isLast}
+              onPress={close}
+              testID="welcome-skip"
+            />
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -117,6 +127,9 @@ const styles = StyleSheet.create({
   },
   footer: {
     gap: 12,
+  },
+  unseen: {
+    opacity: 0,
   },
   dots: {
     flexDirection: 'row',

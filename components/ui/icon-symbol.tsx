@@ -3,6 +3,11 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 // An SF Symbol. The app runs on iPhone and iPad only, so there is no
 // fallback icon set for other platforms.
+//
+// Every icon in the app sits next to the words it illustrates, so it is hidden
+// from VoiceOver. That is not enough inside a button or a link: iOS builds
+// their spoken name from everything inside, the name of the symbol included
+// ("questionmark.circle"), so they must carry their own `accessibilityLabel`.
 export function IconSymbol({
   name,
   size = 24,
@@ -18,6 +23,9 @@ export function IconSymbol({
 }) {
   return (
     <SymbolView
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       weight={weight}
       tintColor={color}
       resizeMode="scaleAspectFit"

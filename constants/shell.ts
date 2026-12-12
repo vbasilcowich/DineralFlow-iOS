@@ -32,3 +32,8 @@ export const regimePalette = {
 export const WIDE_LAYOUT_MIN_WIDTH = 700;
 export const NARROW_CONTENT_MAX_WIDTH = 560;
 export const WIDE_CONTENT_MAX_WIDTH = 1080;
+
+// The bar at the bottom has a fixed width for each label, like a tab bar of
+// the system. Its text grows with the reader's text size only this far, so it
+// never ends up cut to "Rea…".
+export const DOCK_MAX_FONT_SCALE = 1.2;

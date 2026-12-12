@@ -18,18 +18,20 @@ export function Explainer({ paragraphs, onDark = false, testID }: ExplainerProps
   const copy = useCopy();
   const [isOpen, setIsOpen] = useState(false);
   const color = onDark ? shellPalette.contrastText : shellPalette.accentStrong;
+  const label = isOpen ? copy.explain.hide : copy.explain.show;
 
   return (
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={label}
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen((value) => !value)}
         hitSlop={8}
         style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
         testID={testID}>
         <IconSymbol name="questionmark.circle" size={17} color={color} />
-        <Text style={[styles.label, { color }]}>{isOpen ? copy.explain.hide : copy.explain.show}</Text>
+        <Text style={[styles.label, { color }]}>{label}</Text>
       </Pressable>
       {isOpen ? (
         <View style={[styles.body, onDark && styles.bodyOnDark]} testID={`${testID}-body`}>

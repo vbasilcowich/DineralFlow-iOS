@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { shellPalette } from '@/constants/shell';
+import { DOCK_MAX_FONT_SCALE, shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useLanguage, type AppLanguage } from '@/lib/language';
 
@@ -26,7 +26,12 @@ export function LanguageSwitcher() {
             onPress={() => setLanguage(option)}
             testID={`language-${option}`}
             style={({ pressed }) => [styles.option, active && styles.optionActive, pressed && styles.optionPressed]}>
-            <Text style={[styles.label, active && styles.labelActive]}>{option.toUpperCase()}</Text>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={DOCK_MAX_FONT_SCALE}
+              style={[styles.label, active && styles.labelActive]}>
+              {option.toUpperCase()}
+            </Text>
           </Pressable>
         );
       })}

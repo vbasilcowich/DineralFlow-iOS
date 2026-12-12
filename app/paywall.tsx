@@ -50,7 +50,7 @@ export default function PaywallScreen() {
   useEffect(() => clearNotice, [clearNotice]);
 
   return (
-    <Screen readingWidth>
+    <Screen readingWidth messageAtTop={notice}>
       <BackButton />
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>

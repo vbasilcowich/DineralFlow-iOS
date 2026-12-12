@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { shellPalette } from '@/constants/shell';
+import { DOCK_MAX_FONT_SCALE, shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 
 type DockItemProps = {
@@ -28,7 +28,12 @@ function DockItem({ label, hint, icon, active, onPress, testID }: DockItemProps)
       testID={testID}
       style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.itemPressed]}>
       <IconSymbol name={icon} size={19} color={active ? shellPalette.accentStrong : shellPalette.textSoft} />
-      <Text numberOfLines={1} style={[styles.itemLabel, active && styles.itemLabelActive]}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        maxFontSizeMultiplier={DOCK_MAX_FONT_SCALE}
+        style={[styles.itemLabel, active && styles.itemLabelActive]}>
         {label}
       </Text>
     </Pressable>

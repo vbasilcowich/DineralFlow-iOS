@@ -17,36 +17,40 @@ export function SourcesCard({ reading }: { reading: Reading }) {
   return (
     <SectionCard eyebrow={copy.sources.eyebrow} title={copy.sources.title} testID="sources-card">
       <View>
-        {reading.sources.map((source) => (
-          <Pressable
-            key={source.key}
-            accessibilityRole="link"
-            accessibilityLabel={`${source.name}. ${source.publisher}`}
-            accessibilityHint={copy.sources.openHint}
-            // Only web addresses are ever opened, whatever the server sends.
-            onPress={() => openWebPage(source.url)}
-            style={({ pressed }) => [styles.source, pressed && styles.sourcePressed]}
-            testID={`source-${source.key}`}>
-            <View style={styles.sourceText}>
-              <Text style={styles.sourceName}>{source.name}</Text>
-              <Text style={styles.sourcePublisher}>{source.publisher}</Text>
-              <View style={styles.pills}>
-                <Pill label={source.cadence_label} tone="soft" />
-                {source.as_of ? (
-                  <Pill
-                    label={copy.sources.latest(formatLongDate(source.as_of, language))}
-                    tone={statusTone(source.status)}
-                  />
-                ) : null}
-                {/* A date that has already passed is not shown as still to come. */}
-                {source.next_expected && (daysSince(source.next_expected) ?? 1) <= 0 ? (
-                  <Pill label={copy.sources.next(formatLongDate(source.next_expected, language))} tone="soft" />
-                ) : null}
+        {reading.sources.map((source) => {
+          const latest = source.as_of ? copy.sources.latest(formatLongDate(source.as_of, language)) : null;
+          // A date that has already passed is not shown as still to come.
+          const next =
+            source.next_expected && (daysSince(source.next_expected) ?? 1) <= 0
+              ? copy.sources.next(formatLongDate(source.next_expected, language))
+              : null;
+
+          return (
+            <Pressable
+              key={source.key}
+              accessibilityRole="link"
+              // The whole row is one link, so its spoken name carries the dates too.
+              accessibilityLabel={[source.name, source.publisher, source.cadence_label, latest, next]
+                .filter(Boolean)
+                .join(', ')}
+              accessibilityHint={copy.sources.openHint}
+              // Only web addresses are ever opened, whatever the server sends.
+              onPress={() => openWebPage(source.url)}
+              style={({ pressed }) => [styles.source, pressed && styles.sourcePressed]}
+              testID={`source-${source.key}`}>
+              <View style={styles.sourceText}>
+                <Text style={styles.sourceName}>{source.name}</Text>
+                <Text style={styles.sourcePublisher}>{source.publisher}</Text>
+                <View style={styles.pills}>
+                  <Pill label={source.cadence_label} tone="soft" />
+                  {latest ? <Pill label={latest} tone={statusTone(source.status)} /> : null}
+                  {next ? <Pill label={next} tone="soft" /> : null}
+                </View>
               </View>
-            </View>
-            <IconSymbol name="arrow.up.right" size={16} color={shellPalette.textMuted} />
-          </Pressable>
-        ))}
+              <IconSymbol name="arrow.up.right" size={16} color={shellPalette.textMuted} />
+            </Pressable>
+          );
+        })}
       </View>
     </SectionCard>
   );
