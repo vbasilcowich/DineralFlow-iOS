@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/shell';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Text } from '@/components/ui/text';
 import { NARROW_CONTENT_MAX_WIDTH, shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useWelcome } from '@/lib/welcome';

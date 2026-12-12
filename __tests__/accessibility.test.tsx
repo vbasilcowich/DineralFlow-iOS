@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { render } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text as NativeText } from 'react-native';
 import * as SafeArea from 'react-native-safe-area-context';
 
 import { Screen } from '@/components/screen';
+import { Text, TEXT_ROOM } from '@/components/ui/text';
 import { DOCK_MAX_FONT_SCALE } from '@/constants/shell';
 import { COPY } from '@/lib/copy';
 import { WELCOME_STORAGE_KEY } from '@/lib/welcome';
@@ -190,6 +191,22 @@ describe('what the app is like to use, beyond what it shows', () => {
     await press(skip);
     expect(screen.getByTestId('welcome')).toBeOnTheScreen();
     expect(await AsyncStorage.getItem(WELCOME_STORAGE_KEY)).toBeNull();
+  });
+
+  it('gives every text on the screen room for its last line', async () => {
+    await openApp();
+    expect(await screen.findByTestId('sources-card')).toBeOnTheScreen();
+    await press(screen.getByTestId('explain-hero'));
+
+    // On an iPhone 17 Pro Max, in Spanish, one sentence of "Keep in mind" lost
+    // its last word: its frame was 59.99988 points tall and needed 60.
+    const texts = screen.UNSAFE_getAllByType(NativeText);
+    expect(texts.length).toBeGreaterThan(60);
+    for (const text of texts) {
+      const padding = Number(StyleSheet.flatten(text.props.style)?.paddingBottom ?? 0);
+
+      expect(padding % 1).toBeCloseTo(TEXT_ROOM);
+    }
   });
 
   it('goes back to the top of the Premium screen when there is news about a purchase', async () => {

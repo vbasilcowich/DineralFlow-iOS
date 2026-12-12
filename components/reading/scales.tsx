@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { shellPalette } from '@/constants/shell';
 import type { AppCopy } from '@/lib/copy';
 import type { AppLanguage } from '@/lib/language';

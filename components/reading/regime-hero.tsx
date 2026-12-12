@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Explainer } from '@/components/explainer';
 import { ScoreScale } from '@/components/reading/scales';
 import { Pill } from '@/components/shell';
+import { Text } from '@/components/ui/text';
 import { regimePalette, shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';

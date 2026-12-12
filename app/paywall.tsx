@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
 import { BackButton } from '@/components/back-button';
 import { Screen } from '@/components/screen';
 import { ActionButton, Notice, Pill, SectionCard } from '@/components/shell';
+import { Text } from '@/components/ui/text';
 import { WebLink } from '@/components/web-link';
 import { shellPalette } from '@/constants/shell';
 import { useMonetization, type MonetizationNotice } from '@/hooks/use-monetization';

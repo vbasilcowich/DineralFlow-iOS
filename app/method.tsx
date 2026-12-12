@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
 import { Screen } from '@/components/screen';
 import { ActionButton, SectionCard } from '@/components/shell';
+import { Text } from '@/components/ui/text';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useWelcome } from '@/lib/welcome';

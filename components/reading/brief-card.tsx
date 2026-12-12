@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BulletList, SectionCard } from '@/components/shell';
+import { Text } from '@/components/ui/text';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import type { Reading } from '@/lib/reading-api';

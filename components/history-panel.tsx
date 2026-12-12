@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { ActionButton, Pill, SectionCard, StatTile } from '@/components/shell';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Text } from '@/components/ui/text';
 import { regimePalette, shellPalette } from '@/constants/shell';
 import { useReadingHistory } from '@/hooks/use-reading-history';
 import { messageForCode, useCopy } from '@/lib/copy';

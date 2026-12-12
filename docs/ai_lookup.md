@@ -11,6 +11,7 @@ Open this file only when the task needs file-level routing.
 - The legal texts live in `shared/legal.json`, read by the app and by the Worker's web pages. Do not copy them anywhere else.
 - The Worker keeps no record of requests (`invocation_logs = false` in `wrangler.toml`), and the privacy policy says so. Change both or neither.
 - Every icon is decoration and is hidden from VoiceOver (`components/ui/icon-symbol.tsx`). A button or link that holds one must set its own `accessibilityLabel`: iOS would otherwise read the name of the symbol.
+- Text is always `Text` from `components/ui/text.tsx`, never React Native's own: without the sliver of padding it adds, iOS can clip the last line of a text. ESLint and `__tests__/text.test.tsx` enforce it.
 - `docs/archive/` describes the previous design. Do not use it as guidance.
 
 ## Screens
@@ -33,6 +34,7 @@ Open this file only when the task needs file-level routing.
 - Archive: `components/history-panel.tsx`
 - Screen frame and two-column layout: `components/screen.tsx`
 - Shared pieces (card, button, pill, notice): `components/shell.tsx`
+- Text and icons: `components/ui/text.tsx`, `components/ui/icon-symbol.tsx`
 - Bottom bar and language switch: `components/floating-app-dock.tsx`, `components/language-switcher.tsx`
 - Colours and layout widths: `constants/shell.ts`
 

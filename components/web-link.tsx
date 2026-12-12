@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Text } from '@/components/ui/text';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { openWebPage } from '@/lib/links';

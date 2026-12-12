@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Pill, SectionCard, StatTile } from '@/components/shell';
+import { Text } from '@/components/ui/text';
 import { shellPalette } from '@/constants/shell';
 import { useCopy } from '@/lib/copy';
 import { useLanguage } from '@/lib/language';

@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 
 import { HistoryPanel } from '@/components/history-panel';
@@ -14,6 +14,7 @@ import { StressCard } from '@/components/reading/stress-card';
 import { Columns, Screen } from '@/components/screen';
 import { ActionButton, Notice } from '@/components/shell';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Text } from '@/components/ui/text';
 import { WebLink } from '@/components/web-link';
 import { shellPalette } from '@/constants/shell';
 import { useMonetization } from '@/hooks/use-monetization';
