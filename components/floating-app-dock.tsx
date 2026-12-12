@@ -1,137 +1,106 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { usePathname, useRouter } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { shellPalette } from '@/constants/shell';
-import { useAuth } from '@/hooks/use-auth';
-import { useLanguage } from '@/lib/language';
+import { Text } from '@/components/ui/text';
+import { DOCK_MAX_FONT_SCALE, shellPalette } from '@/constants/shell';
+import { useCopy } from '@/lib/copy';
 
-export const APP_DOCK_TAB_SPACER = 28;
-export const APP_DOCK_SCREEN_SPACER = 28;
+type DockItemProps = {
+  label: string;
+  hint: string;
+  icon: ComponentProps<typeof IconSymbol>['name'];
+  active: boolean;
+  onPress: () => void;
+  testID: string;
+};
 
-function isDockVisible(pathname: string) {
-  return true;
+function DockItem({ label, hint, icon, active, onPress, testID }: DockItemProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.itemPressed]}>
+      <IconSymbol name={icon} size={19} color={active ? shellPalette.accentStrong : shellPalette.textSoft} />
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        maxFontSizeMultiplier={DOCK_MAX_FONT_SCALE}
+        style={[styles.itemLabel, active && styles.itemLabelActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
 
+// The bar at the bottom of every screen: the three places of the app and the
+// language switch.
 export function FloatingAppDock() {
   const pathname = usePathname();
   const router = useRouter();
-  const auth = useAuth();
-  const { language } = useLanguage();
+  const copy = useCopy();
   const insets = useSafeAreaInsets();
-
-  if (!isDockVisible(pathname)) {
-    return null;
-  }
-
   const onHome = pathname === '/' || pathname === '/index';
+  const onMethod = pathname.startsWith('/method');
   const onPremium = pathname.startsWith('/paywall');
-  const onAccount = pathname.startsWith('/auth');
-  const bottomPadding = Math.max(insets.bottom, 8);
-
-  const copy =
-    language === 'es'
-      ? {
-          home: 'Inicio',
-          account: auth.isAuthenticated ? 'Perfil' : 'Cuenta',
-          premium: 'Premium',
-          homeHint: 'Volver al inicio',
-          accountHint: 'Abrir cuenta y sesion',
-          premiumHint: 'Abrir premium y la pantalla de acceso',
-        }
-      : {
-          home: 'Home',
-          account: auth.isAuthenticated ? 'Profile' : 'Account',
-          premium: 'Premium',
-          homeHint: 'Return to the home screen',
-          accountHint: 'Open account and sign-in area',
-          premiumHint: 'Open premium and the paywall',
-        };
+  // The reading is always the bottom of the stack, so going to it means
+  // going back to it, with whatever was on top removed.
+  const goHome = () => {
+    if (!onHome) {
+      router.dismissTo('/');
+    }
+  };
+  // The other two places open on top of the reading. From anywhere else the
+  // reader goes back to the one already open underneath or, when there is
+  // none, it takes the place of the screen on top. Either way the stack does
+  // not grow with every press and no screen is open twice.
+  const open = (href: Href, alreadyThere: boolean) => {
+    if (alreadyThere) {
+      return;
+    }
+    if (onHome) {
+      router.push(href);
+    } else {
+      router.dismissTo(href);
+    }
+  };
 
   return (
-    <View style={[styles.layer, styles.layerPointerEvents, { paddingBottom: bottomPadding }]}>
-      <View style={styles.wrap}>
-        <View style={styles.bar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.home}
-            accessibilityHint={copy.homeHint}
-            onPress={() => router.push('/' as never)}
-            testID="dock-home-button"
-            style={({ pressed }) => [
-              styles.itemButton,
-              styles.lightButton,
-              onHome && styles.activeLightButton,
-              pressed && styles.itemPressed,
-            ]}>
-            <IconSymbol
-              name="house.fill"
-              size={18}
-              color={onHome ? shellPalette.accentStrong : shellPalette.text}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.74}
-              style={[styles.itemLabel, onHome && styles.itemLabelActive]}>
-              {copy.home}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.account}
-            accessibilityHint={copy.accountHint}
-            onPress={() => router.push('/auth' as never)}
-            testID="dock-account-button"
-            style={({ pressed }) => [
-              styles.itemButton,
-              styles.lightButton,
-              onAccount && styles.activeLightButton,
-              pressed && styles.itemPressed,
-            ]}>
-            <IconSymbol
-              name="person.fill"
-              size={18}
-              color={onAccount ? shellPalette.accentStrong : shellPalette.text}
-            />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.74}
-              style={[styles.itemLabel, onAccount && styles.itemLabelActive]}>
-              {copy.account}
-            </Text>
-          </Pressable>
-
-          <View style={styles.languageSlot}>
-            <LanguageSwitcher stretch variant="dock" />
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.premium}
-            accessibilityHint={copy.premiumHint}
-            onPress={() => router.push('/paywall' as never)}
-            testID="dock-premium-button"
-            style={({ pressed }) => [
-              styles.itemButton,
-              styles.premiumButton,
-              onPremium && styles.activePremiumButton,
-              pressed && styles.itemPressed,
-            ]}>
-            <IconSymbol name="crown.fill" size={18} color={shellPalette.contrastText} />
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.72}
-              style={styles.premiumLabel}>
-              {copy.premium}
-            </Text>
-          </Pressable>
-        </View>
+    <View style={[styles.layer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={styles.bar}>
+        <DockItem
+          label={copy.dock.home}
+          hint={copy.dock.homeHint}
+          icon="chart.bar.fill"
+          active={onHome}
+          onPress={goHome}
+          testID="dock-home-button"
+        />
+        <DockItem
+          label={copy.dock.method}
+          hint={copy.dock.methodHint}
+          icon="book.fill"
+          active={onMethod}
+          onPress={() => open('/method', onMethod)}
+          testID="dock-method-button"
+        />
+        <DockItem
+          label={copy.dock.premium}
+          hint={copy.dock.premiumHint}
+          icon="star.fill"
+          active={onPremium}
+          onPress={() => open('/paywall', onPremium)}
+          testID="dock-premium-button"
+        />
+        <LanguageSwitcher />
       </View>
     </View>
   );
@@ -141,84 +110,48 @@ const styles = StyleSheet.create({
   layer: {
     backgroundColor: shellPalette.bg,
     paddingTop: 8,
-  },
-  layerPointerEvents: {
-    pointerEvents: 'box-none',
-  },
-  wrap: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
     paddingHorizontal: 14,
   },
   bar: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: 6,
     padding: 6,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.62)',
-    backgroundColor: '#F8FAFC',
-    shadowColor: 'rgba(27,39,61,0.18)',
+    borderColor: shellPalette.border,
+    backgroundColor: shellPalette.panel,
+    shadowColor: 'rgba(27,39,61,0.16)',
     shadowOpacity: 1,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
   },
-  itemButton: {
+  item: {
     flex: 1,
     minWidth: 0,
     minHeight: 52,
-    paddingHorizontal: 6,
-    paddingVertical: 7,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
     borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
-  lightButton: {
-    backgroundColor: shellPalette.panel,
-    borderColor: shellPalette.border,
-  },
-  activeLightButton: {
+  itemActive: {
     backgroundColor: shellPalette.accentSoft,
-    borderColor: 'rgba(62,157,120,0.20)',
   },
-  premiumButton: {
-    backgroundColor: shellPalette.contrast,
-    borderColor: 'rgba(245,248,251,0.12)',
-  },
-  activePremiumButton: {
-    backgroundColor: '#24344A',
-  },
-  languageSlot: {
-    width: 82,
-    flexShrink: 0,
+  itemPressed: {
+    opacity: 0.8,
   },
   itemLabel: {
-    color: shellPalette.text,
-    width: '100%',
-    fontSize: 11,
-    lineHeight: 12,
-    fontWeight: '800',
-    textAlign: 'center',
+    color: shellPalette.textSoft,
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   itemLabelActive: {
     color: shellPalette.accentStrong,
-  },
-  premiumLabel: {
-    color: shellPalette.contrastText,
-    width: '100%',
-    fontSize: 11,
-    lineHeight: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  itemPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.98 }],
   },
 });

@@ -1,47 +1,41 @@
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
 
 export type BillingProvider = 'mock' | 'revenuecat';
 export type BillingStatus =
+  // Development driver: nothing is charged and prices are invented.
   | 'mock'
+  // RevenueCat is configured and purchases can start.
   | 'ready'
+  // The build has no usable billing configuration.
   | 'missing_configuration'
-  | 'requires_native_build'
-  | 'sdk_not_installed';
+  // Expo Go cannot run the native purchase SDK.
+  | 'requires_native_build';
 
 export type BillingConfig = {
   provider: BillingProvider;
-  platform: string;
+  isDevelopmentBuild: boolean;
   executionEnvironment: string | null;
   revenueCatApiKeyIos: string | null;
   revenueCatEntitlementId: string | null;
+  // Optional: without it the offering marked as current in RevenueCat is used.
   revenueCatOfferingId: string | null;
 };
 
 export type BillingState = {
   provider: BillingProvider;
   status: BillingStatus;
-  canStartPurchase: boolean;
-  requiresNativeBuild: boolean;
-  statusMessage: string;
+  canPurchase: boolean;
 };
 
 function cleanEnvValue(value: string | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const trimmed = value.trim();
+  const trimmed = value?.trim() ?? '';
   return trimmed.length > 0 ? trimmed : null;
 }
 
 export function getBillingConfig(): BillingConfig {
-  const providerEnv = cleanEnvValue(process.env.EXPO_PUBLIC_BILLING_PROVIDER);
-  const provider: BillingProvider = providerEnv === 'revenuecat' ? 'revenuecat' : 'mock';
-
   return {
-    provider,
-    platform: Platform.OS,
+    provider: cleanEnvValue(process.env.EXPO_PUBLIC_BILLING_PROVIDER) === 'revenuecat' ? 'revenuecat' : 'mock',
+    isDevelopmentBuild: __DEV__,
     executionEnvironment: Constants.executionEnvironment ?? null,
     revenueCatApiKeyIos: cleanEnvValue(process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_IOS),
     revenueCatEntitlementId: cleanEnvValue(process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID),
@@ -49,46 +43,22 @@ export function getBillingConfig(): BillingConfig {
   };
 }
 
-export function resolveBillingState(config = getBillingConfig()): BillingState {
+export function resolveBillingState(config: BillingConfig = getBillingConfig()): BillingState {
   if (config.provider === 'mock') {
-    return {
-      provider: 'mock',
-      status: 'mock',
-      canStartPurchase: true,
-      requiresNativeBuild: false,
-      statusMessage:
-        'This build uses mock billing so we can validate free versus premium flows before StoreKit credentials exist.',
-    };
+    // The mock driver gives premium away, so it only ever runs in development.
+    // A release build without real billing simply offers no purchase.
+    return config.isDevelopmentBuild
+      ? { provider: 'mock', status: 'mock', canPurchase: true }
+      : { provider: 'mock', status: 'missing_configuration', canPurchase: false };
   }
 
-  if (!config.revenueCatApiKeyIos || !config.revenueCatEntitlementId || !config.revenueCatOfferingId) {
-    return {
-      provider: 'revenuecat',
-      status: 'missing_configuration',
-      canStartPurchase: false,
-      requiresNativeBuild: true,
-      statusMessage:
-        'RevenueCat mode is selected, but the required public keys or entitlement identifiers are missing in this build.',
-    };
+  if (!config.revenueCatApiKeyIos || !config.revenueCatEntitlementId) {
+    return { provider: 'revenuecat', status: 'missing_configuration', canPurchase: false };
   }
 
-  if (config.platform === 'web' || config.executionEnvironment === 'storeClient') {
-    return {
-      provider: 'revenuecat',
-      status: 'requires_native_build',
-      canStartPurchase: false,
-      requiresNativeBuild: true,
-      statusMessage:
-        'RevenueCat needs a native development build. Web and Expo Go can only exercise the paywall shell.',
-    };
+  if (config.executionEnvironment === 'storeClient') {
+    return { provider: 'revenuecat', status: 'requires_native_build', canPurchase: false };
   }
 
-  return {
-    provider: 'revenuecat',
-    status: 'ready',
-    canStartPurchase: true,
-    requiresNativeBuild: true,
-    statusMessage:
-      'RevenueCat is configured for a native build. Use a development build or TestFlight build to start purchases on-device.',
-  };
+  return { provider: 'revenuecat', status: 'ready', canPurchase: true };
 }

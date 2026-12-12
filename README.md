@@ -1,136 +1,191 @@
-# DineralFlow iOS
+# DineralFlow
 
-Repositorio nuevo para la migracion de `DineralFlow` desde web hacia una app iOS centrada en iPhone.
+Una lectura diaria del régimen del mercado —apetito por el riesgo, lectura mixta o aversión al
+riesgo— para iPhone y iPad. Se construye solo con datos públicos de organismos oficiales y describe
+lo que muestran esos datos; no predice precios ni da consejos.
 
-## Decision tecnica actual
+## Cómo funciona
 
-- Base recomendada: `Expo + React Native + Expo Router + TypeScript`
-- Motivo: permite trabajar desde Windows, reutilizar logica de dominio del proyecto web y probar rapido sin depender de Xcode en cada iteracion
-- Objetivo de producto: mantener paridad funcional con el dashboard web, sus drilldowns, el contexto de procedencia y la regla de no inventar datos
+- **Backend** ([backend-cloudflare](backend-cloudflare)): un Worker de Cloudflare lee cada seis horas
+  el índice de estrés financiero de la OFR, las curvas de tipos del Tesoro de EE. UU. y el informe
+  de posicionamiento de la CFTC. Compara cada cifra con sus tres últimos años, calcula ocho señales
+  y un régimen, y publica como mucho una edición al día, que ya no cambia. Las reglas están en su
+  [README](backend-cloudflare/README.md).
+- **App** (Expo SDK 54, React Native 0.81, Expo Router, TypeScript): pide la última edición y el
+  archivo, y los muestra. Las etiquetas de los datos y las frases que describen la lectura las
+  escribe el servidor en español e inglés; la app solo da formato a cifras y fechas.
+- **Sin cuentas.** No hay registro ni inicio de sesión, y la app no pide ningún dato personal. El
+  Worker tampoco guarda ningún registro de las peticiones que recibe.
+- **Sin anuncios.** El ingreso viene de una suscripción de Apple (mensual o anual), gestionada con
+  RevenueCat.
 
-## Que podemos probar en este PC
+| | Gratis | Premium |
+| --- | --- | --- |
+| Lectura del día, sus claves, las novedades y las fuentes | ✓ | ✓ |
+| Explicación en lenguaje llano de cada tarjeta | ✓ | ✓ |
+| Detalle del estrés financiero (componentes y regiones), como muestra de Premium | ✓ | ✓ |
+| Archivo de los últimos 7 días | ✓ | ✓ |
+| Detalle del resto de indicadores: cuadro completo de tipos, los ocho mercados de futuros y el desglose de señales | | ✓ |
+| Archivo de 30 y 90 días | | ✓ |
 
-- `npm run web`
-- `npm run start:dev-client`
-- `npm run lint`
-- `npm run typecheck`
-- `npm run test`
-- `npm run doctor`
+El bloqueo de Premium está en la app. La API es pública y devuelve la lectura completa a cualquiera
+que la consulte.
 
-## Que no podemos hacer totalmente aqui
+## Pensada para quien no es experto
 
-- Ejecutar el simulador iOS nativo de Xcode
-- Firmar builds iOS nativos locales
-- Publicar en App Store o TestFlight
+- La primera vez, tres pantallas explican qué es la lectura, cómo leerla y qué no es. Se pueden
+  volver a ver desde «Método».
+- El régimen lleva una frase llana, y cada tarjeta, una nota «¿Qué significa?» que se despliega.
+- «Novedades» dice qué ha cambiado desde la edición anterior y cuándo se espera la siguiente; cada
+  fuente indica cuándo debería llegar su próximo dato.
+- La lectura se puede compartir como texto, siempre con el aviso de que no es asesoramiento.
+- Cuando alguien ha abierto una lectura en cinco días distintos, la app pide una valoración en la
+  App Store, y no vuelve a pedirla hasta cuatro meses después.
 
-## Dependencias y costes relevantes
+## Requisitos
 
-- `Node.js`, `Expo`, `React Native`, `TypeScript`, `Jest`: libres y gratuitas
-- `GitHub CLI`: libre y gratuita
-- `Expo Go` en iPhone: gratuita para desarrollo
-- `Apple Developer Program`: de pago si queremos distribuir por TestFlight o App Store
-- `macOS + Xcode`: necesarios para simulador iOS nativo y ciertos pasos de firma/build local
+- macOS con Xcode y su licencia aceptada (`sudo xcodebuild -license`). Probado con Xcode 27.2.
+- Ruby con Bundler, que ya trae macOS. CocoaPods se instala dentro del repo con `bundle install`
+  (queda en `vendor/bundle`); no hace falta tenerlo instalado en el sistema.
+- Node 20 o posterior.
 
-## Estructura documental
+La app es solo para iOS y iPadOS. No tiene versión web ni Android.
 
-- [docs/00_execution_guide.md](E:/VsCodeApps/DineralFlow-iOS/docs/00_execution_guide.md)
-- [docs/01_feature_inventory.md](E:/VsCodeApps/DineralFlow-iOS/docs/01_feature_inventory.md)
-- [docs/02_architecture_decision.md](E:/VsCodeApps/DineralFlow-iOS/docs/02_architecture_decision.md)
-- [docs/03_task_script.md](E:/VsCodeApps/DineralFlow-iOS/docs/03_task_script.md)
-- [docs/04_task_review.md](E:/VsCodeApps/DineralFlow-iOS/docs/04_task_review.md)
-- [docs/05_monetization_architecture.md](E:/VsCodeApps/DineralFlow-iOS/docs/05_monetization_architecture.md)
-- [docs/06_pricing_and_cost_model.md](E:/VsCodeApps/DineralFlow-iOS/docs/06_pricing_and_cost_model.md)
-- [docs/07_backend_service_plan.md](E:/VsCodeApps/DineralFlow-iOS/docs/07_backend_service_plan.md)
-- [docs/08_monetization_test_plan.md](E:/VsCodeApps/DineralFlow-iOS/docs/08_monetization_test_plan.md)
-- [docs/09_user_flow_explained.md](E:/VsCodeApps/DineralFlow-iOS/docs/09_user_flow_explained.md)
-- [docs/10_release_readiness_monetization.md](E:/VsCodeApps/DineralFlow-iOS/docs/10_release_readiness_monetization.md)
-- [docs/11_entitlements_contract.md](E:/VsCodeApps/DineralFlow-iOS/docs/11_entitlements_contract.md)
-- [docs/12_ipad_revenuecat_test_store_checklist.md](E:/VsCodeApps/DineralFlow-iOS/docs/12_ipad_revenuecat_test_store_checklist.md)
-- [docs/agent_prompts](E:/VsCodeApps/DineralFlow-iOS/docs/agent_prompts)
-
-## Comandos
+## Puesta en marcha
 
 ```bash
 npm install
-npm run web
-npm run start:dev-client
-npm run lint
-npm run typecheck
-npm run test
-npm run doctor
-npm run backend:cf:test
+cp .env.example .env.local
+
+# Backend en local
+npm --prefix backend-cloudflare install
+npm run backend:cf:migrate:local
+npm --prefix backend-cloudflare run backfill:local   # reconstruye unas 85 ediciones con datos públicos
+npm run backend:cf:dev                               # http://127.0.0.1:8787
+
+# App
+bundle install         # una vez: instala CocoaPods dentro del repo
+npm run prebuild:ios   # genera ios/; repítelo al cambiar app.json o una dependencia nativa
+npm run ios            # compila y abre el simulador
 ```
 
-## Configuracion de API y backend barato
+Las órdenes de Expo encuentran el `Gemfile` y ejecutan `bundle exec pod install` por su cuenta.
+`npm run doctor` mira en cambio el CocoaPods instalado en el sistema, así que puede avisar de él
+aunque la app compile.
 
-- por defecto la app usa `http://127.0.0.1:8000`
-- se incluye un backend Cloudflare Workers/D1 en [backend-cloudflare](backend-cloudflare)
-- la ruta de coste minimo usa Workers Free, D1 Free, Cron Triggers y Resend Free
-- tras desplegarlo, apunta la app a `https://dineralflow-api.<subdomain>.workers.dev`
-- para probarla en `Expo Go` sobre un iPhone, define `EXPO_PUBLIC_API_BASE_URL` con la IP LAN del backend, por ejemplo `http://192.168.1.20:8000`
-- para probar auth real contra backend, define `EXPO_PUBLIC_AUTH_PROVIDER=backend`
-- la home puede conservar el ultimo `snapshot` valido en cache local para mostrarlo si falla el refresco en vivo
-- la monetizacion de fase 1 usa `EXPO_PUBLIC_BILLING_PROVIDER=mock`
-- para el salto posterior a `RevenueCat`, la app ya reconoce:
-  - `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS`
-  - `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID`
-  - `EXPO_PUBLIC_REVENUECAT_OFFERING_ID`
-- fase actual de desarrollo:
-  - `EXPO_PUBLIC_BILLING_PROVIDER=revenuecat`
-  - `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS=<RevenueCat Test Store public API key>`
-  - `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID=premium`
-  - `EXPO_PUBLIC_REVENUECAT_OFFERING_ID=default`
-- se incluye una plantilla en [ .env.example](E:/VsCodeApps/DineralFlow-iOS/.env.example)
+En un iPhone o iPad físico, `127.0.0.1` es el propio dispositivo: pon en `EXPO_PUBLIC_API_BASE_URL`
+la dirección del Mac en la red local (por ejemplo `http://192.168.1.20:8787`) y arranca el backend
+con `npx wrangler dev --test-scheduled --ip 0.0.0.0` desde `backend-cloudflare`.
 
-## Backend Cloudflare
+## Configuración
+
+Todo va en `.env.local` (no se sube al repositorio). La plantilla es [.env.example](.env.example).
+
+| Variable | Para qué |
+| --- | --- |
+| `EXPO_PUBLIC_API_BASE_URL` | Dirección del Worker. Sin ella, `http://127.0.0.1:8787`. |
+| `EXPO_PUBLIC_BILLING_PROVIDER` | `mock` (desarrollo) o `revenuecat`. |
+| `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS` | Clave pública de iOS del proyecto de RevenueCat. |
+| `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` | Identificador del derecho que da acceso a Premium (`premium`). |
+| `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` | Opcional. Sin ella se usa la oferta marcada como actual en RevenueCat. |
+
+## Suscripción
+
+- **`mock`** solo funciona en compilaciones de desarrollo. Muestra precios de ejemplo marcados como
+  tales, no cobra nada y permite volver al plan gratis desde la propia pantalla. Una compilación de
+  distribución que conserve `mock` no vende nada y no desbloquea nada.
+- **`revenuecat`** necesita una compilación nativa (no funciona en Expo Go). Pasos en RevenueCat y
+  App Store Connect:
+  1. Crea dos suscripciones de renovación automática en el mismo grupo: una mensual y una anual. Si
+     quieres periodo de prueba, añádelo como oferta introductoria gratuita.
+  2. En RevenueCat, crea el derecho `premium` y asócialo a los dos productos.
+  3. Crea una oferta con los paquetes mensual y anual estándar y márcala como actual.
+  4. Copia la clave pública de iOS en `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS`.
+
+  La clave de la Test Store de RevenueCat sirve para desarrollo; una compilación para TestFlight o la
+  App Store debe llevar la clave real de iOS.
+- La pantalla de Premium muestra los precios tal como los da la App Store para la tienda del
+  cliente, y solo anuncia la prueba gratis cuando la tienda confirma que ese cliente puede usarla.
+- La app se identifica ante RevenueCat de forma anónima. «Restaurar compras» recupera la suscripción
+  en otro dispositivo con la misma cuenta de Apple.
+
+## Comprobaciones
+
+```bash
+npm run typecheck          # TypeScript
+npm run lint               # ESLint
+npm test                   # pruebas de la app (Jest)
+npm run backend:cf:test    # pruebas del Worker (node --test)
+npm run doctor             # configuración de Expo y versiones
+
+# La app contra un Worker en marcha, en vez de contra las lecturas guardadas en __tests__/fixtures
+DINERALFLOW_LIVE_API=http://127.0.0.1:8787 npm run test:live
+```
+
+Las lecturas de `__tests__/fixtures` son respuestas reales del Worker, capturadas con las fuentes
+públicas en vivo. Si cambia el contrato, vuelve a capturarlas.
+
+## Despliegue
+
+El Worker y la app cambian de contrato a la vez (`schema_version: "reading.v2"`): una app anterior no
+entiende la respuesta nueva, y esta app rechaza la de un Worker anterior con un aviso de
+actualización.
 
 ```bash
 cd backend-cloudflare
-npm install
-npm run db:create
-# copia el database_id en wrangler.toml
-npm run db:migrate:remote
+npm run db:migrate:remote   # añade tablas; no borra nada
+npm run backfill:remote     # carga el histórico público y reconstruye las ediciones pasadas
 npm run deploy
 ```
 
-Configura secrets solo en Cloudflare, no en la app:
+Después, compila la app con `EXPO_PUBLIC_API_BASE_URL` apuntando al Worker desplegado.
 
-```bash
-npx wrangler secret put JWT_SECRET
-npx wrangler secret put RESEND_API_KEY
-npx wrangler secret put REVENUECAT_WEBHOOK_SECRET
+El mismo Worker sirve las páginas web que pide App Store Connect: `/support` (ayuda y contacto),
+`/privacy` y `/terms`. Para que muestren una dirección de contacto, define `SUPPORT_EMAIL` en
+`wrangler.toml` o en el panel de Cloudflare. La app enlaza a `/support` desde la lectura y desde la
+pantalla de Premium.
+
+## Antes de TestFlight
+
+La ficha completa para App Store Connect (textos en los dos idiomas, suscripciones, respuestas de
+privacidad y notas para la revisión) está en [docs/app-store.md](docs/app-store.md).
+
+- Desplegar el Worker y definir `SUPPORT_EMAIL`: la revisión de Apple pide una forma de contacto en
+  la página de soporte.
+- Revisar los textos legales de [shared/legal.json](shared/legal.json) (términos, privacidad, fuentes
+  y aviso financiero), que son los que muestran la app y las páginas web. Lo ideal es que los vea
+  un profesional.
+- Decidir si el icono se queda. El de `assets/images` es una propuesta que dibuja
+  [scripts/make-icon.mjs](scripts/make-icon.mjs): se cambia editando sus colores y medidas y
+  ejecutando `npm run icon`.
+- Configurar RevenueCat con la clave real y probar compra, prueba gratis, restauración y
+  cancelación con un usuario de pruebas.
+- Cuando la app tenga página en la tienda, añadir `ios.appStoreUrl` en `app.json`: así el texto que
+  se comparte desde la app lleva el enlace.
+- Probar en un iPhone y en un iPad físicos, en español y en inglés, también en Split View y con
+  VoiceOver. En simulador (iPhone 17 Pro e iPad Pro de 13 pulgadas) ya está recorrida entera.
+
+`app.json` ya declara que la app solo usa el cifrado del sistema (`usesNonExemptEncryption: false`),
+para que TestFlight no lo pregunte en cada subida.
+
+## Estructura
+
+```text
+app/                 pantallas: lectura (index), método, Premium y textos legales
+components/reading/  tarjetas de la lectura: régimen, novedades, claves, estrés, tipos, posicionamiento, señales, fuentes
+components/          archivo, barra inferior, introducción, marco de pantalla y piezas comunes
+hooks/               carga de la lectura y del archivo, estado de la suscripción y petición de valoración
+lib/                 cliente de la API, caché, formato, textos, idioma, facturación, compartir y enlaces
+shared/              textos legales, que usan tanto la app como el Worker
+scripts/             generador del icono y de la imagen de arranque
+plugins/             ajuste del proyecto nativo que se genera, para que compile con Xcode 27
+store/               capturas para la App Store, en español e inglés, de iPhone y de iPad
+__tests__/           pruebas y lecturas reales capturadas
+backend-cloudflare/  Worker, reglas de cálculo, páginas públicas, migraciones y carga inicial
+docs/                ficha de la App Store y mapa de archivos
 ```
 
-## RevenueCat Test Store e iPad
+Mapa de archivos por tema: [docs/ai_lookup.md](docs/ai_lookup.md).
 
-- `Expo Go` solo sirve para previsualizar el flujo. RevenueCat documenta que en `Expo Go` el SDK entra en `Preview API Mode`, asi que no hay compras reales ni acceso nativo completo.
-- Para probar RevenueCat de verdad en iPad hace falta un `development build` con `expo-dev-client`.
-- el repo ya incluye [eas.json](E:/VsCodeApps/DineralFlow-iOS/eas.json) y el script `npm run build:ios:development` para dejar preparado ese build
-- Para iPad fisico, `EAS Build` permite construir desde Windows, pero Expo documenta que cualquier build iOS para dispositivo requiere una cuenta de pago de `Apple Developer` para la firma.
-- En la fase actual, la forma correcta de probar monetizacion es:
-  - `EXPO_PUBLIC_BILLING_PROVIDER=revenuecat`
-  - `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS=<RevenueCat Test Store public API key>`
-  - `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID=<entitlement id>`
-  - `EXPO_PUBLIC_REVENUECAT_OFFERING_ID=<offering id>`
-- Mas adelante, al pasar a App Store, ese mismo campo `EXPO_PUBLIC_REVENUECAT_API_KEY_IOS` debe cambiar al `iOS public SDK key` real del proyecto en RevenueCat. No se debe publicar una build con clave de `Test Store`.
-- Checklist detallado: [docs/12_ipad_revenuecat_test_store_checklist.md](E:/VsCodeApps/DineralFlow-iOS/docs/12_ipad_revenuecat_test_store_checklist.md)
-
-## Estado actual
-
-- Nuevo repo local creado en `E:\\VsCodeApps\\DineralFlow-iOS`
-- Shell inicial de DineralFlow creada sobre Expo Router
-- Plan de migracion documentado
-- Infraestructura inicial de testing preparada para Windows
-- Validacion local completada: `lint`, `typecheck`, `test`, `doctor` y `npm run web`
-- Preview inicial del backend local integrada en la home
-- Fallback local con cache del ultimo `snapshot` valido integrado en la app
-- RevenueCat Test Store integrado en la capa de billing nativa, manteniendo fallback cacheado y contrato de entitlements con backend
-
-## Referencias oficiales
-
-- RevenueCat Expo installation: https://www.revenuecat.com/docs/getting-started/installation/expo
-- RevenueCat Test Store: https://www.revenuecat.com/docs/test-and-launch/sandbox/test-store
-- RevenueCat Apple sandbox/TestFlight: https://www.revenuecat.com/docs/test-and-launch/sandbox/apple-app-store
-- Expo: switch from Expo Go to development build: https://docs.expo.dev/develop/development-builds/expo-go-to-dev-build/
-- Expo: create a development build on EAS: https://docs.expo.dev/develop/development-builds/create-a-build/
-- Expo: internal distribution: https://docs.expo.dev/build/internal-distribution/
+Los documentos de [docs/archive](docs/archive) describen el diseño anterior (cuentas, anuncios, datos
+de demostración) y se conservan solo como referencia.

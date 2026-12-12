@@ -1,5 +1,32 @@
 # Changelog
 
+## beta 0.05.0
+
+- replaced the demo and FRED-based backend with a Worker that reads only primary public sources (OFR Financial Stress Index, US Treasury yield curves, CFTC Commitments of Traders), compares each series with its own last three years and publishes immutable daily editions to D1; history is read from the same archive as the home screen
+- new API contract `reading.v2`: the server writes every data label and sentence in Spanish and English, so the client no longer carries exact-string translation tables
+- removed the invented confidence percentage; the app shows facts instead (signals pointing the same way, indicators available, regime run length)
+- removed user accounts, social sign-in and the backend entitlement mirror; Premium is an App Store subscription through RevenueCat with anonymous customers, real store prices, trial shown only when the store confirms eligibility, restore and subscription management
+- the development mock can no longer unlock Premium in a release build; a build without real billing sells nothing
+- Premium now covers only what exists: indicator detail and the 30/90-day archive; the method page is free
+- iPhone and iPad only: removed web and Android dependencies, assets and config; two-column layout from 700 pt of width; device language by default with Spanish written correctly
+- rewrote the client screens around the reading (regime, key points, stress, rates, positioning, signals, sources, archive) with cache-first loading and an explicit notice when the stored reading could not be refreshed
+- removed unused native dependencies (reanimated, worklets, gesture handler, image, haptics, vector icons) and flattened navigation to a single stack
+- the bottom bar no longer adds a screen on every press: the reading stays at the bottom of the stack, Method and Premium open on top of it, and a link to a page that does not exist opens the reading; covered by tests that run the real router over the real screens
+- new test suite built on payloads captured from the Worker running against the live sources, plus an opt-in check against a running Worker (`npm run test:live`)
+- archived the documentation of the previous design under `docs/archive`
+- plain-language layer for readers who are not experts: a plain sentence under the regime, a folded "What does this mean?" note on every card and a three-page introduction on first launch, which can be opened again from the method page
+- new "What is new" card: the Worker records what moved since the previous edition (score, signals that turned, sources with new data) and says which edition is expected to bring newer data, overall and per source; all optional additions to `reading.v2`
+- the stress detail is open to everyone as a sample of Premium; a reading can be shared as a short text that carries the notice that it is not advice; the App Store rating prompt is requested after a reading has been opened on five different days, only while the reading is the screen in front
+- the Worker serves the web pages App Store Connect asks for (`/support`, `/privacy`, `/terms`, the financial notice, the sources and a front page) from the same legal texts the app shows, now kept in `shared/legal.json`; the app links to the help page from the reading and the paywall
+- the Worker keeps no record of the requests it answers: Cloudflare invocation logs, which would store the address and IP of every reader, are off; the privacy policy says so and a test guards the setting
+- new icon and launch image drawn by a dependency-free script (`npm run icon`), and `usesNonExemptEncryption: false` declared in `app.json`
+- App Store listing proposal in English and Spanish in `docs/app-store.md`, with Apple's limits checked by a test
+- builds with Xcode 27: a config plugin lifts the pods that declare an iOS older than the app's (Xcode 27 refuses to build them, where earlier versions warned), and `react-native-purchases` moves from 9.15 to 10.16.2, the first line whose iOS SDK compiles with Swift 6.4; for iOS nothing else changes between the two (the breaking changes of 10.0 are Android's)
+- CocoaPods is pinned in the repo with a `Gemfile` (`bundle install` puts it in `vendor/bundle`), and Expo's commands run it through Bundler by themselves, so the build no longer depends on the gems a Mac happens to have
+- fixes found by running the app on an iPhone and an iPad for the first time: what scrolls up no longer passes under the clock; VoiceOver no longer reads the name of an icon inside a button ("questionmark.circle") or stops on decorative ones, and a source row says its dates; the Premium screen goes back to its top when a message about a purchase appears; the last page of the introduction no longer jumps; the bottom bar keeps its labels whole at large text sizes
+- every text goes through the app's own `Text` (`components/ui/text.tsx`): React Native 0.81 can make the frame of a text a ten-thousandth of a point too short, and iOS then clips its last line into the one before (seen on an iPhone 17 Pro Max, where a sentence stopped in the middle of a word); a sub-pixel padding under each text makes the frame round up, and a lint rule keeps React Native's own `Text` out of the screens
+- App Store screenshots in `store/screenshots`: five per device (6.9-inch iPhone and 13-inch iPad) in Spanish and English, taken from the Release build with a real edition; the Premium screen is left out until it can show real prices
+
 ## beta 0.04.10
 
 - localized backend snapshot, paywall, monetization, auth, and technical status copy so the visible app follows the selected EN/ES language consistently

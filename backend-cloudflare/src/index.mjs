@@ -1,14 +1,20 @@
-import { createHandler, refreshStoredSnapshot } from "./router.mjs";
-import { D1Store, MemoryStore } from "./store.mjs";
+import { siteConfig } from "./pages.mjs";
+import { runEdition } from "./pipeline.mjs";
+import { createHandler } from "./router.mjs";
+import { D1Store } from "./store.mjs";
 
 export default {
   fetch(request, env) {
-    return createHandler(new D1Store(env.DB), env).fetch(request);
+    return createHandler(new D1Store(env.DB), { site: siteConfig(env) }).fetch(request);
   },
 
   scheduled(_event, env, ctx) {
-    ctx.waitUntil(refreshStoredSnapshot(new D1Store(env.DB)));
+    // One line per run, so the schedule can be followed in the logs. A run
+    // that fails is reported by the runtime as an uncaught exception.
+    ctx.waitUntil(
+      runEdition({ store: new D1Store(env.DB) }).then((outcome) => {
+        console.log("edition_run", JSON.stringify(outcome));
+      }),
+    );
   },
 };
-
-export { createHandler, refreshStoredSnapshot, D1Store, MemoryStore };

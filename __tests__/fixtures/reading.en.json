@@ -1,0 +1,447 @@
+{
+  "schema_version": "reading.v2",
+  "lang": "en",
+  "edition_date": "2026-12-11",
+  "as_of": "2026-12-10",
+  "generated_at": "2026-12-11T12:07:43.997Z",
+  "origin": "published",
+  "source_mode": "live",
+  "coverage": {
+    "available": 13,
+    "expected": 13,
+    "ratio": 1
+  },
+  "next_edition": "2026-12-12",
+  "regime": {
+    "key": "mixed",
+    "score": 8.7,
+    "stress_signal": 5.4,
+    "flow_signal": 12,
+    "previous_key": "mixed",
+    "changed": false,
+    "since": "2026-12-08",
+    "editions": 3,
+    "label": "Mixed reading",
+    "meaning": "The data is not leaning either way: some money is chasing returns and some is seeking safety.",
+    "previous_label": "Mixed reading"
+  },
+  "agreement": {
+    "supportive": 5,
+    "defensive": 2,
+    "neutral": 1,
+    "total": 8,
+    "aligned": 5
+  },
+  "signals": [
+    {
+      "key": "stress_level",
+      "group": "stress",
+      "value": -21,
+      "sign": -1,
+      "label": "Stress level",
+      "sign_label": "Points to caution"
+    },
+    {
+      "key": "stress_trend",
+      "group": "stress",
+      "value": 31.9,
+      "sign": 1,
+      "label": "Stress trend",
+      "sign_label": "Supports risk appetite"
+    },
+    {
+      "key": "flow_us_equities",
+      "group": "flows",
+      "value": 67.3,
+      "sign": 1,
+      "label": "US equities",
+      "sign_label": "Supports risk appetite"
+    },
+    {
+      "key": "flow_us_tech",
+      "group": "flows",
+      "value": -66,
+      "sign": -1,
+      "label": "US tech",
+      "sign_label": "Points to caution"
+    },
+    {
+      "key": "flow_emerging_markets",
+      "group": "flows",
+      "value": 23.7,
+      "sign": 1,
+      "label": "Emerging markets",
+      "sign_label": "Supports risk appetite"
+    },
+    {
+      "key": "flow_treasuries",
+      "group": "flows",
+      "value": 23.7,
+      "sign": 1,
+      "label": "US Treasuries",
+      "sign_label": "Supports risk appetite"
+    },
+    {
+      "key": "flow_us_dollar",
+      "group": "flows",
+      "value": 40.4,
+      "sign": 1,
+      "label": "US dollar",
+      "sign_label": "Supports risk appetite"
+    },
+    {
+      "key": "flow_gold",
+      "group": "flows",
+      "value": -17.3,
+      "sign": 0,
+      "label": "Gold",
+      "sign_label": "Neutral"
+    }
+  ],
+  "change": {
+    "since": "2026-12-10",
+    "score": -4.2,
+    "previous_score": 12.9,
+    "new_data": [
+      "ofr",
+      "treasury"
+    ],
+    "signals": [
+      {
+        "key": "stress_level",
+        "from": 0,
+        "to": -1,
+        "label": "Stress level",
+        "sign_label": "Points to caution"
+      }
+    ],
+    "summary": "Since the December 10 edition, the score is down 4.2 points, from +12.9 to +8.7.",
+    "notes": [
+      "One signal changes direction. Now pointing to caution: the stress level.",
+      "New data: financial stress (December 8) and Treasury rates (December 10)."
+    ]
+  },
+  "brief": {
+    "headline": "No clear direction",
+    "summary": "Financial stress is below its long-run average and has fallen 0.24 points over the past month. In futures markets, funds raised their net position most in US equities and cut it most in US tech stocks over the past four weeks. The signals are split: 5 support risk appetite, 2 point to caution and 1 is neutral.",
+    "bullets": [
+      "The OFR Financial Stress Index averaged −1.78 over its last five readings (latest: −1.56); zero is its long-run average. That average is higher than 61% of its readings over the past three years.",
+      "Over the past month that average moved −0.24; the component that moved most was volatility (−0.35).",
+      "The 10-year US Treasury yields 4.93%, 5 bp more than a month ago. The gap with the 2-year yield is +15 bp.",
+      "After inflation, the 10-year yield is 2.80%; the difference, 2.13%, is the inflation the bond market expects over ten years.",
+      "US equities (E-mini S&P 500 futures): funds' net position is +32.6% of open interest, 4.6 points more than four weeks ago.",
+      "US tech (E-mini Nasdaq-100 futures): funds' net position is +20.7% of open interest, 7.8 points less than four weeks ago.",
+      "Stretched positioning: near a three-year high, emerging markets and US Treasuries; near a three-year low, crude oil."
+    ],
+    "caveats": [
+      "Positioning is weekly: it reflects positions on December 1, which the CFTC published a few days later.",
+      "The stress index is published with a two-business-day delay; its latest value is from December 8."
+    ],
+    "origin": "template"
+  },
+  "stress": {
+    "status": "ok",
+    "as_of": "2026-12-08",
+    "age_days": 3,
+    "value": -1.558,
+    "average": -1.778,
+    "average_days": 5,
+    "above_average": false,
+    "level_percentile": 60.5,
+    "change_1w": -0.427,
+    "change_1m": -0.243,
+    "change_percentile": 34.1,
+    "level_signal": -21,
+    "trend_signal": 31.9,
+    "top_mover": {
+      "key": "ofr_fsi_volatility",
+      "value": 0.038,
+      "change_1m": -0.355,
+      "label": "volatility"
+    },
+    "components": [
+      {
+        "key": "ofr_fsi_credit",
+        "value": -0.786,
+        "change_1m": 0.054,
+        "label": "credit"
+      },
+      {
+        "key": "ofr_fsi_equity_valuation",
+        "value": -0.36,
+        "change_1m": 0.058,
+        "label": "equity valuation"
+      },
+      {
+        "key": "ofr_fsi_safe_assets",
+        "value": -0.303,
+        "change_1m": 0,
+        "label": "safe assets"
+      },
+      {
+        "key": "ofr_fsi_funding",
+        "value": -0.148,
+        "change_1m": 0,
+        "label": "funding"
+      },
+      {
+        "key": "ofr_fsi_volatility",
+        "value": 0.038,
+        "change_1m": -0.355,
+        "label": "volatility"
+      }
+    ],
+    "regions": [
+      {
+        "key": "ofr_fsi_us",
+        "value": -0.826,
+        "label": "United States"
+      },
+      {
+        "key": "ofr_fsi_advanced",
+        "value": -0.288,
+        "label": "Other advanced economies"
+      },
+      {
+        "key": "ofr_fsi_emerging",
+        "value": -0.445,
+        "label": "Emerging markets"
+      }
+    ]
+  },
+  "rates": {
+    "status": "ok",
+    "as_of": "2026-12-10",
+    "age_days": 1,
+    "ust_10y": {
+      "value": 4.93,
+      "change_1w_bp": -15,
+      "change_1m_bp": 5,
+      "level_percentile": 93.1
+    },
+    "ust_2y": {
+      "value": 4.78
+    },
+    "slope_2s10s": {
+      "value_bp": 15,
+      "change_1m_bp": -17,
+      "inverted": false
+    },
+    "real_10y": {
+      "value": 2.8
+    },
+    "breakeven_10y": {
+      "value": 2.13,
+      "change_1m_bp": -9
+    }
+  },
+  "flows": [
+    {
+      "key": "us_equities",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 32.6,
+      "level_percentile": 84.3,
+      "stretched": null,
+      "change_1w": 1.2,
+      "change_4w": 4.6,
+      "change_percentile": 83.7,
+      "score": 67.3,
+      "direction": "inflow",
+      "label": "US equities",
+      "instrument": "E-mini S&P 500 futures",
+      "role_label": "Risk asset",
+      "direction_label": "Inflow",
+      "stretched_label": null,
+      "note": "Funds' net position is +32.6% of open interest, 4.6 points more than four weeks ago."
+    },
+    {
+      "key": "us_tech",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 20.7,
+      "level_percentile": 79.2,
+      "stretched": null,
+      "change_1w": -3.8,
+      "change_4w": -7.8,
+      "change_percentile": 17,
+      "score": -66,
+      "direction": "outflow",
+      "label": "US tech",
+      "instrument": "E-mini Nasdaq-100 futures",
+      "role_label": "Risk asset",
+      "direction_label": "Outflow",
+      "stretched_label": null,
+      "note": "Funds' net position is +20.7% of open interest, 7.8 points less than four weeks ago."
+    },
+    {
+      "key": "emerging_markets",
+      "role": "risk",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 52.7,
+      "level_percentile": 93.3,
+      "stretched": "high",
+      "change_1w": 2.3,
+      "change_4w": 1.4,
+      "change_percentile": 61.9,
+      "score": 23.7,
+      "direction": "inflow",
+      "label": "Emerging markets",
+      "instrument": "MSCI Emerging Markets futures",
+      "role_label": "Risk asset",
+      "direction_label": "Inflow",
+      "stretched_label": "Near its 3-year high",
+      "note": "Funds' net position is +52.7% of open interest, 1.4 points more than four weeks ago."
+    },
+    {
+      "key": "treasuries",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 12.4,
+      "level_percentile": 95.2,
+      "stretched": "high",
+      "change_1w": 0.8,
+      "change_4w": -0.5,
+      "change_percentile": 38.1,
+      "score": -23.7,
+      "direction": "outflow",
+      "label": "US Treasuries",
+      "instrument": "10-year Treasury note futures",
+      "role_label": "Defensive asset",
+      "direction_label": "Outflow",
+      "stretched_label": "Near its 3-year high",
+      "note": "Funds' net position is +12.4% of open interest, 0.5 points less than four weeks ago."
+    },
+    {
+      "key": "us_dollar",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 34.2,
+      "level_percentile": 76.6,
+      "stretched": null,
+      "change_1w": 1.1,
+      "change_4w": -6.8,
+      "change_percentile": 29.8,
+      "score": -40.4,
+      "direction": "outflow",
+      "label": "US dollar",
+      "instrument": "US Dollar Index futures",
+      "role_label": "Defensive asset",
+      "direction_label": "Outflow",
+      "stretched_label": null,
+      "note": "Funds' net position is +34.2% of open interest, 6.8 points less than four weeks ago."
+    },
+    {
+      "key": "gold",
+      "role": "defensive",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 26.4,
+      "level_percentile": 34.9,
+      "stretched": null,
+      "change_1w": -0.8,
+      "change_4w": 0.4,
+      "change_percentile": 58.7,
+      "score": 17.3,
+      "direction": "flat",
+      "label": "Gold",
+      "instrument": "COMEX gold futures",
+      "role_label": "Defensive asset",
+      "direction_label": "Steady",
+      "stretched_label": null,
+      "note": "Funds' net position is +26.4% of open interest, 0.4 points more than four weeks ago."
+    },
+    {
+      "key": "oil",
+      "role": "other",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 0.6,
+      "level_percentile": 8.7,
+      "stretched": "low",
+      "change_1w": 0,
+      "change_4w": -0.5,
+      "change_percentile": 42,
+      "score": -16,
+      "direction": "flat",
+      "label": "Crude oil",
+      "instrument": "WTI crude oil futures",
+      "role_label": "Other",
+      "direction_label": "Steady",
+      "stretched_label": "Near its 3-year low",
+      "note": "Funds' net position is +0.6% of open interest, 0.5 points less than four weeks ago."
+    },
+    {
+      "key": "bitcoin",
+      "role": "other",
+      "status": "ok",
+      "as_of": "2026-12-01",
+      "age_days": 10,
+      "value": 0.6,
+      "level_percentile": 75.3,
+      "stretched": null,
+      "change_1w": -1,
+      "change_4w": 1.7,
+      "change_percentile": 63.8,
+      "score": 27.6,
+      "direction": "inflow",
+      "label": "Bitcoin",
+      "instrument": "CME bitcoin futures",
+      "role_label": "Other",
+      "direction_label": "Inflow",
+      "stretched_label": null,
+      "note": "Funds' net position is +0.6% of open interest, 1.7 points more than four weeks ago."
+    }
+  ],
+  "leading_inflow": "us_equities",
+  "leading_outflow": "us_tech",
+  "sources": [
+    {
+      "key": "ofr",
+      "name": "OFR Financial Stress Index",
+      "publisher": "Office of Financial Research, U.S. Treasury",
+      "url": "https://www.financialresearch.gov/financial-stress-index/",
+      "cadence": "daily",
+      "cadence_label": "Daily",
+      "as_of": "2026-12-08",
+      "next_expected": "2026-12-12",
+      "status": "ok"
+    },
+    {
+      "key": "treasury",
+      "name": "US Treasury yield curve",
+      "publisher": "U.S. Department of the Treasury",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
+      "cadence": "daily",
+      "cadence_label": "Daily",
+      "as_of": "2026-12-10",
+      "next_expected": "2026-12-12",
+      "status": "ok"
+    },
+    {
+      "key": "cftc",
+      "name": "CFTC Commitments of Traders",
+      "publisher": "Commodity Futures Trading Commission",
+      "url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+      "cadence": "weekly",
+      "cadence_label": "Weekly",
+      "as_of": "2026-12-01",
+      "next_expected": "2026-12-12",
+      "status": "ok"
+    }
+  ],
+  "issues": [],
+  "disclaimer": "DineralFlow describes public market data. It is not investment advice."
+}

@@ -1,0 +1,525 @@
+{
+  "schema_version": "reading.v2",
+  "lang": "es",
+  "window": "30d",
+  "from": "2026-11-11",
+  "to": "2026-12-11",
+  "points": [
+    {
+      "edition_date": "2026-11-11",
+      "as_of": "2026-11-10",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -21.2,
+      "changed": false,
+      "stress_average": -1.517,
+      "ust_10y": 4.98,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-12",
+      "as_of": "2026-11-10",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -20.4,
+      "changed": false,
+      "stress_average": -1.535,
+      "ust_10y": 4.98,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-13",
+      "as_of": "2026-11-12",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -16.7,
+      "changed": false,
+      "stress_average": -1.605,
+      "ust_10y": 5.1,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-14",
+      "as_of": "2026-11-13",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -20.9,
+      "changed": false,
+      "stress_average": -1.562,
+      "ust_10y": 5.15,
+      "aligned": 4,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-17",
+      "as_of": "2026-11-16",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -16.4,
+      "changed": false,
+      "stress_average": -1.661,
+      "ust_10y": 5.12,
+      "aligned": 4,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-18",
+      "as_of": "2026-11-17",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -7.7,
+      "changed": true,
+      "stress_average": -1.82,
+      "ust_10y": 5.1,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "La lectura pasa a ser mixta"
+    },
+    {
+      "edition_date": "2026-11-19",
+      "as_of": "2026-11-18",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -7,
+      "changed": false,
+      "stress_average": -1.819,
+      "ust_10y": 5.07,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-11-20",
+      "as_of": "2026-11-19",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -12.7,
+      "changed": false,
+      "stress_average": -1.678,
+      "ust_10y": 5.04,
+      "aligned": 4,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "oil",
+        "label": "Petróleo"
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-11-21",
+      "as_of": "2026-11-20",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -15,
+      "changed": false,
+      "stress_average": -1.565,
+      "ust_10y": 4.92,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "us_dollar",
+        "label": "Dólar"
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-11-24",
+      "as_of": "2026-11-23",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -20.3,
+      "changed": false,
+      "stress_average": -1.441,
+      "ust_10y": 4.92,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "us_dollar",
+        "label": "Dólar"
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-11-25",
+      "as_of": "2026-11-24",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -29.3,
+      "changed": true,
+      "stress_average": -1.156,
+      "ust_10y": 4.91,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "us_dollar",
+        "label": "Dólar"
+      },
+      "coverage_ratio": 1,
+      "headline": "Giro hacia la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-26",
+      "as_of": "2026-11-25",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -29.5,
+      "changed": false,
+      "stress_average": -1.061,
+      "ust_10y": 4.85,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "us_dollar",
+        "label": "Dólar"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-27",
+      "as_of": "2026-11-25",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -28.5,
+      "changed": false,
+      "stress_average": -1.064,
+      "ust_10y": 4.85,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "us_dollar",
+        "label": "Dólar"
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-11-28",
+      "as_of": "2026-11-27",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -29.8,
+      "changed": false,
+      "stress_average": -0.945,
+      "ust_10y": 4.94,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-01",
+      "as_of": "2026-11-30",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -30,
+      "changed": false,
+      "stress_average": -0.919,
+      "ust_10y": 4.93,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-02",
+      "as_of": "2026-12-01",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -27.7,
+      "changed": false,
+      "stress_average": -1.114,
+      "ust_10y": 5.06,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-03",
+      "as_of": "2026-12-02",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -25.3,
+      "changed": false,
+      "stress_average": -1.23,
+      "ust_10y": 5.07,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-04",
+      "as_of": "2026-12-03",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -19.5,
+      "changed": false,
+      "stress_average": -1.351,
+      "ust_10y": 5.08,
+      "aligned": 2,
+      "total": 8,
+      "leading_inflow": {
+        "key": "bitcoin",
+        "label": "Bitcoin"
+      },
+      "leading_outflow": {
+        "key": "treasuries",
+        "label": "Bonos del Tesoro de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-05",
+      "as_of": "2026-12-04",
+      "origin": "reconstructed",
+      "regime_key": "risk_off",
+      "regime_label": "Aversión al riesgo",
+      "score": -13.5,
+      "changed": false,
+      "stress_average": -1.548,
+      "ust_10y": 5.01,
+      "aligned": 3,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Se mantiene la aversión al riesgo"
+    },
+    {
+      "edition_date": "2026-12-08",
+      "as_of": "2026-12-07",
+      "origin": "reconstructed",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": -1,
+      "changed": true,
+      "stress_average": -1.768,
+      "ust_10y": 5.01,
+      "aligned": 4,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "La lectura pasa a ser mixta"
+    },
+    {
+      "edition_date": "2026-12-10",
+      "as_of": "2026-12-09",
+      "origin": "published",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": 12.9,
+      "changed": false,
+      "stress_average": -1.816,
+      "ust_10y": 4.92,
+      "aligned": 5,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    },
+    {
+      "edition_date": "2026-12-11",
+      "as_of": "2026-12-10",
+      "origin": "published",
+      "regime_key": "mixed",
+      "regime_label": "Lectura mixta",
+      "score": 8.7,
+      "changed": false,
+      "stress_average": -1.778,
+      "ust_10y": 4.93,
+      "aligned": 5,
+      "total": 8,
+      "leading_inflow": {
+        "key": "us_equities",
+        "label": "Bolsa de EE. UU."
+      },
+      "leading_outflow": {
+        "key": "us_tech",
+        "label": "Tecnológicas de EE. UU."
+      },
+      "coverage_ratio": 1,
+      "headline": "Sin dirección clara"
+    }
+  ],
+  "stats": {
+    "editions": 22,
+    "reconstructed": 20,
+    "regime_changes": 3,
+    "editions_by_regime": {
+      "risk_on": 0,
+      "mixed": 8,
+      "risk_off": 14
+    }
+  }
+}

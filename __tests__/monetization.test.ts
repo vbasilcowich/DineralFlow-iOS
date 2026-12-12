@@ -1,103 +1,130 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import {
-  activateMockPremium,
-  canAccessHistoryWindow,
-  createDefaultEntitlements,
-  ENTITLEMENT_FEATURES,
-  getAvailableHistoryWindows,
-  isFeatureUnlocked,
-  resetToFreeEntitlements,
-  restoreFromSnapshot,
+  createFreeEntitlements,
+  createPremiumEntitlements,
+  getAllowedHistoryWindows,
+  isEntitlements,
+  isPremiumActive,
+  isPremiumFeature,
+  PREMIUM_FEATURES,
 } from '@/lib/monetization';
-import {
-  clearEntitlementsCache,
-  readEntitlementsCache,
-  writeEntitlementsCache,
-} from '@/lib/monetization-cache';
+import { clearEntitlementsCache, readEntitlementsCache, writeEntitlementsCache } from '@/lib/monetization-cache';
 
-describe('monetization core', () => {
+const NOW = Date.parse('2026-12-11T12:00:00.000Z');
+
+describe('entitlements', () => {
+  it('starts everyone on the free tier', () => {
+    expect(createFreeEntitlements('2026-12-11T12:00:00.000Z')).toEqual({
+      tier: 'free',
+      plan: null,
+      source: 'default',
+      updatedAt: '2026-12-11T12:00:00.000Z',
+      expiresAt: null,
+      willRenew: null,
+      inTrial: false,
+    });
+  });
+
+  it('describes a store subscription', () => {
+    expect(
+      createPremiumEntitlements({
+        plan: 'annual',
+        source: 'store',
+        updatedAt: '2026-12-11T12:00:00.000Z',
+        expiresAt: '2027-12-11T12:00:00.000Z',
+        willRenew: true,
+        inTrial: true,
+      }),
+    ).toEqual({
+      tier: 'premium',
+      plan: 'annual',
+      source: 'store',
+      updatedAt: '2026-12-11T12:00:00.000Z',
+      expiresAt: '2027-12-11T12:00:00.000Z',
+      willRenew: true,
+      inTrial: true,
+    });
+  });
+
+  it('stops counting a subscription once its paid period is over', () => {
+    const until = (expiresAt: string | null) =>
+      createPremiumEntitlements({ plan: 'monthly', source: 'store', expiresAt });
+
+    expect(isPremiumActive(until('2026-12-11T12:00:01.000Z'), NOW)).toBe(true);
+    expect(isPremiumActive(until('2026-12-11T12:00:00.000Z'), NOW)).toBe(false);
+    expect(isPremiumActive(until('2026-12-01T00:00:00.000Z'), NOW)).toBe(false);
+    // A date that cannot be read is not a reason to give access.
+    expect(isPremiumActive(until('soon'), NOW)).toBe(false);
+    // The development mock has no end date.
+    expect(isPremiumActive(createPremiumEntitlements({ plan: 'annual', source: 'mock' }), NOW)).toBe(true);
+    expect(isPremiumActive(createFreeEntitlements(), NOW)).toBe(false);
+  });
+
+  it('recognises a stored state and rejects anything else', () => {
+    expect(isEntitlements(createFreeEntitlements())).toBe(true);
+    expect(isEntitlements(createPremiumEntitlements({ plan: null, source: 'store' }))).toBe(true);
+
+    const valid = createPremiumEntitlements({ plan: 'annual', source: 'store' });
+    expect(isEntitlements({ ...valid, tier: 'gold' })).toBe(false);
+    expect(isEntitlements({ ...valid, plan: 'weekly' })).toBe(false);
+    expect(isEntitlements({ ...valid, source: 'backend' })).toBe(false);
+    expect(isEntitlements({ ...valid, expiresAt: 1765454400000 })).toBe(false);
+    expect(isEntitlements({ ...valid, willRenew: 'yes' })).toBe(false);
+    expect(isEntitlements({ ...valid, inTrial: undefined })).toBe(false);
+    expect(isEntitlements({ tier: 'premium' })).toBe(false);
+    expect(isEntitlements(null)).toBe(false);
+    expect(isEntitlements('premium')).toBe(false);
+    // The shape the account-based versions of the app stored.
+    expect(isEntitlements({ accessTier: 'premium', subscriptionPlan: 'annual', source: 'backend' })).toBe(false);
+  });
+
+  it('opens the longer archive windows only to Premium', () => {
+    expect(getAllowedHistoryWindows('free')).toEqual(['7d']);
+    expect(getAllowedHistoryWindows('premium')).toEqual(['7d', '30d', '90d']);
+  });
+
+  it('lists only the features the app really has', () => {
+    expect(PREMIUM_FEATURES).toEqual(['indicator_detail', 'full_archive']);
+    expect(isPremiumFeature('indicator_detail')).toBe(true);
+    expect(isPremiumFeature('full_archive')).toBe(true);
+    expect(isPremiumFeature('alerts')).toBe(false);
+    expect(isPremiumFeature('confidence_breakdown')).toBe(false);
+    expect(isPremiumFeature(undefined)).toBe(false);
+    expect(isPremiumFeature(['full_archive'])).toBe(false);
+  });
+});
+
+describe('entitlements cache', () => {
   beforeEach(async () => {
-    await clearEntitlementsCache();
+    await AsyncStorage.clear();
   });
 
-  it('starts in the free tier with premium features locked', () => {
-    const entitlements = createDefaultEntitlements();
+  it('stores and returns the last known state', async () => {
+    const entitlements = createPremiumEntitlements({
+      plan: 'annual',
+      source: 'store',
+      expiresAt: '2027-12-11T12:00:00.000Z',
+      willRenew: true,
+    });
 
-    expect(entitlements.tier).toBe('free');
-    expect(isFeatureUnlocked(entitlements, 'main_snapshot')).toBe(true);
-    expect(isFeatureUnlocked(entitlements, 'long_history')).toBe(false);
-    expect(isFeatureUnlocked(entitlements, 'watchlists')).toBe(false);
-  });
-
-  it('keeps the full feature matrix aligned between free and premium', () => {
-    const freeEntitlements = createDefaultEntitlements();
-    const premiumEntitlements = activateMockPremium('monthly');
-
-    const expectedFree = {
-      main_snapshot: true,
-      selected_baskets: true,
-      short_history: true,
-      provenance: true,
-      deeper_drilldowns: false,
-      long_history: false,
-      confidence_breakdown: false,
-      watchlists: false,
-      alerts: false,
-      ad_free: false,
-    } as const;
-
-    for (const feature of ENTITLEMENT_FEATURES) {
-      expect(isFeatureUnlocked(freeEntitlements, feature)).toBe(expectedFree[feature]);
-      expect(isFeatureUnlocked(premiumEntitlements, feature)).toBe(true);
-    }
-  });
-
-  it('limits history windows in free and unlocks them in premium', () => {
-    const freeEntitlements = createDefaultEntitlements();
-    const premiumEntitlements = activateMockPremium('annual');
-
-    expect(canAccessHistoryWindow(freeEntitlements, '7d')).toBe(true);
-    expect(canAccessHistoryWindow(freeEntitlements, '30d')).toBe(false);
-    expect(canAccessHistoryWindow(freeEntitlements, '90d')).toBe(false);
-    expect(getAvailableHistoryWindows(freeEntitlements)).toEqual(['7d']);
-
-    expect(canAccessHistoryWindow(premiumEntitlements, '30d')).toBe(true);
-    expect(canAccessHistoryWindow(premiumEntitlements, '90d')).toBe(true);
-    expect(getAvailableHistoryWindows(premiumEntitlements)).toEqual(['7d', '30d', '90d']);
-  });
-
-  it('activates premium features in the mock purchase flow', () => {
-    const entitlements = activateMockPremium('monthly');
-
-    expect(entitlements.tier).toBe('premium');
-    expect(entitlements.plan).toBe('monthly');
-    expect(isFeatureUnlocked(entitlements, 'deeper_drilldowns')).toBe(true);
-    expect(isFeatureUnlocked(entitlements, 'ad_free')).toBe(true);
-  });
-
-  it('restores from an existing snapshot and falls back to free otherwise', () => {
-    const premiumSnapshot = activateMockPremium('annual');
-    const restoredPremium = restoreFromSnapshot(premiumSnapshot);
-    const restoredFree = restoreFromSnapshot(null);
-
-    expect(restoredPremium.tier).toBe('premium');
-    expect(restoredPremium.source).toBe('mock_restore');
-    expect(restoredFree.tier).toBe('free');
-  });
-
-  it('writes and reads the entitlement cache', async () => {
-    const entitlements = activateMockPremium('monthly');
-
+    expect(await readEntitlementsCache()).toBeNull();
     await writeEntitlementsCache(entitlements);
-    const cached = await readEntitlementsCache();
+    expect(await readEntitlementsCache()).toEqual(entitlements);
+    expect(await AsyncStorage.getItem('dineralflow:entitlements:v2')).toBe(JSON.stringify(entitlements));
 
-    expect(cached).toEqual(entitlements);
+    await clearEntitlementsCache();
+    expect(await readEntitlementsCache()).toBeNull();
   });
 
-  it('can reset back to the free tier state', () => {
-    const entitlements = resetToFreeEntitlements();
+  it('returns nothing when what is stored cannot be trusted', async () => {
+    await AsyncStorage.setItem('dineralflow:entitlements:v2', '{broken');
+    expect(await readEntitlementsCache()).toBeNull();
 
-    expect(entitlements.tier).toBe('free');
-    expect(entitlements.plan).toBeNull();
-    expect(isFeatureUnlocked(entitlements, 'ad_free')).toBe(false);
+    await AsyncStorage.setItem('dineralflow:entitlements:v2', JSON.stringify({ tier: 'premium' }));
+    expect(await readEntitlementsCache()).toBeNull();
+
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('unavailable'));
+    expect(await readEntitlementsCache()).toBeNull();
   });
 });

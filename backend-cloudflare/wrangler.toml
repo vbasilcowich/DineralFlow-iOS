@@ -3,16 +3,27 @@ main = "src/index.mjs"
 compatibility_date = "2026-05-05"
 workers_dev = true
 
-[vars]
-APP_ENV = "production"
-PUBLIC_BASE_URL = "https://dineralflow-api.v-basilcowich.workers.dev"
-EXPOSE_DEVELOPMENT_TOKENS = "true"
-
+# The Worker keeps its own log lines (one per scheduled run, and errors) but
+# no record of the requests it answers. An invocation log would hold the
+# address asked for and the IP address of every reader for days, and the
+# privacy policy says that no record of the requests is kept.
 [observability.logs]
 enabled = true
+invocation_logs = false
 
+# One edition a day at most. The four runs are retries: each one publishes
+# only if a source has new data and today's edition does not exist yet.
 [triggers]
 crons = ["0 */6 * * *"]
+
+# What the public pages (/support, /privacy, /terms) show besides their text.
+# Both are optional and both end up on a public page.
+#   SUPPORT_EMAIL: the address readers can write to. App Review asks for a
+#     way to contact you on the support page.
+#   APP_STORE_URL: the page of the app on the App Store, once it has one.
+# [vars]
+# SUPPORT_EMAIL = "support@example.com"
+# APP_STORE_URL = "https://apps.apple.com/app/id0000000000"
 
 [[d1_databases]]
 binding = "DB"

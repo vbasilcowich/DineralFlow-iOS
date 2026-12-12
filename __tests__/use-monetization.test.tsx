@@ -1,362 +1,294 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AppState, Pressable, Text, View, type AppStateStatus } from 'react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 
 import { MonetizationProvider, useMonetization } from '@/hooks/use-monetization';
-import {
-  clearEntitlementsContractCache,
-  writeEntitlementsContractCache,
-} from '@/lib/entitlements-contract-cache';
-import type { BackendEntitlementsResponse } from '@/lib/entitlements-contract';
-import type { HistoryWindow } from '@/lib/monetization';
+import { LanguageProvider, type AppLanguage } from '@/lib/language';
+import { createFreeEntitlements, createPremiumEntitlements } from '@/lib/monetization';
+import type { SubscriptionDriver } from '@/lib/subscription-driver';
 
-const mockFetchMobileEntitlements = jest.fn();
-const mockRefreshMobileEntitlements = jest.fn();
-const appStateListeners: Array<(state: AppStateStatus) => void> = [];
-const mockUseAuth = jest.fn();
+import { captureAppState, createFakeDriver, STORE_OFFERS, storePremium } from './support/harness';
 
-jest.mock('@/lib/entitlements-api', () => {
-  const actual = jest.requireActual('@/lib/entitlements-api');
-  return {
-    ...actual,
-    fetchMobileEntitlements: (...args: unknown[]) => mockFetchMobileEntitlements(...args),
-    refreshMobileEntitlements: (...args: unknown[]) => mockRefreshMobileEntitlements(...args),
-  };
-});
-
-jest.mock('@/hooks/use-auth', () => ({
-  useAuth: () => mockUseAuth(),
-}));
-
-function createFreeBackendContract(
-  overrides: Partial<BackendEntitlementsResponse> = {},
-): BackendEntitlementsResponse {
-  const nowIso = new Date(Date.now()).toISOString();
-
-  return {
-    schema_version: 'v1' as const,
-    access_tier: 'free' as const,
-    plan: null,
-    source: 'fallback' as const,
-    updated_at: nowIso,
-    expires_at: null,
-    server_time: nowIso,
-    stale_after_seconds: 900,
-    contract_version: 'contract.v1',
-    paywall_revision: 'paywall.v1',
-    sync_status: 'ok' as const,
-    last_sync_at: nowIso,
-    sync_reason: 'manual_retry',
-    billing_provider: 'none' as const,
-    features: {
-      main_snapshot: true,
-      selected_baskets: true,
-      short_history: true,
-      provenance: true,
-      deeper_drilldowns: false,
-      long_history: false,
-      confidence_breakdown: false,
-      watchlists: false,
-      alerts: false,
-      ad_free: false,
-    },
-    limits: {
-      allowed_history_windows: ['7d'] as HistoryWindow[],
-      max_top_flows: 1,
-      diagnostics_access: 'preview' as const,
-    },
-    ads: {
-      enabled: false,
-      mode: 'none' as const,
-    },
-    ...overrides,
-  };
-}
-
-function createPremiumBackendContract(
-  overrides: Partial<BackendEntitlementsResponse> = {},
-): BackendEntitlementsResponse {
-  const base = createFreeBackendContract();
-
-  return {
-    ...base,
-    access_tier: 'premium' as const,
-    plan: 'annual' as const,
-    source: 'backend' as const,
-    features: {
-      ...base.features,
-      deeper_drilldowns: true,
-      long_history: true,
-      confidence_breakdown: true,
-      ad_free: true,
-    },
-    limits: {
-      allowed_history_windows: ['7d', '30d', '90d'] as HistoryWindow[],
-      max_top_flows: 3,
-      diagnostics_access: 'full' as const,
-    },
-    ...overrides,
-  };
-}
-
-function MonetizationProbe() {
-  const monetization = useMonetization();
-
-  return (
-    <View>
-      <Text testID="tier">{monetization.accessTier}</Text>
-      <Text testID="ready">{String(monetization.isReady)}</Text>
-      <Text testID="processing">{String(monetization.isProcessing)}</Text>
-      <Text testID="billing-provider">{monetization.billingProvider}</Text>
-      <Text testID="billing-status">{monetization.billingStatus}</Text>
-      <Text testID="can-start-purchase">{String(monetization.canStartPurchase)}</Text>
-      <Text testID="source">{monetization.entitlements.source}</Text>
-      <Text testID="sync-status">{monetization.entitlementsSyncStatus}</Text>
-      <Text testID="sync-message">{monetization.entitlementsSyncMessage ?? ''}</Text>
-      <Text testID="max-top-flows">{String(monetization.maxTopFlows)}</Text>
-      <Text testID="feature-long-history">{String(monetization.hasFeature('long_history'))}</Text>
-      <Pressable onPress={() => void monetization.syncEntitlements()}>
-        <Text>sync-entitlements</Text>
-      </Pressable>
-      <Pressable onPress={() => void monetization.purchasePremium('monthly')}>
-        <Text>activate-monthly</Text>
-      </Pressable>
-      <Pressable onPress={() => void monetization.restorePurchases()}>
-        <Text>restore</Text>
-      </Pressable>
-      <Pressable onPress={() => void monetization.resetToFree()}>
-        <Text>reset</Text>
-      </Pressable>
-    </View>
+function renderMonetization(driver: SubscriptionDriver, language: AppLanguage = 'es') {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <LanguageProvider initialLanguage={language}>
+      <MonetizationProvider driver={driver}>{children}</MonetizationProvider>
+    </LanguageProvider>
   );
+  return renderHook(() => useMonetization(), { wrapper });
 }
 
-describe('useMonetization provider', () => {
-  beforeEach(() => {
-    appStateListeners.length = 0;
-    jest.restoreAllMocks();
-    mockUseAuth.mockReturnValue({
-      providerMode: 'mock',
-      isAuthenticated: false,
-      accessToken: null,
-      verificationRequired: false,
-      pendingVerificationEmail: null,
-      pendingVerificationToken: null,
-      pendingVerificationUrl: null,
-      userEmail: null,
-      status: 'signed_out',
-      lastError: null,
-      lastAction: null,
-      clearError: jest.fn(),
-      login: jest.fn(),
-      register: jest.fn(),
-      verifyEmail: jest.fn(),
-      logout: jest.fn(),
-      refreshSession: jest.fn(),
-    });
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      appStateListeners.push(listener);
-      return { remove: jest.fn() };
-    });
+describe('monetization provider', () => {
+  it('starts free and is ready once the store has answered', async () => {
+    const driver = createFakeDriver();
+    const { result } = renderMonetization(driver);
 
-    mockFetchMobileEntitlements.mockReset();
-    mockRefreshMobileEntitlements.mockReset();
-    mockFetchMobileEntitlements.mockResolvedValue(createFreeBackendContract());
-    mockRefreshMobileEntitlements.mockResolvedValue(createFreeBackendContract());
+    expect(result.current.isReady).toBe(false);
+    expect(result.current.isPremium).toBe(false);
+    expect(result.current.allowedHistoryWindows).toEqual(['7d']);
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.accessTier).toBe('free');
+    expect(result.current.billingProvider).toBe('revenuecat');
+    expect(result.current.billingStatus).toBe('ready');
+    expect(result.current.canPurchase).toBe(true);
+    expect(result.current.notice).toBeNull();
   });
 
-  afterEach(async () => {
-    await AsyncStorage.clear();
-    await clearEntitlementsContractCache();
+  it('opens Premium to an existing subscriber', async () => {
+    const driver = createFakeDriver({ hydrate: jest.fn(async () => storePremium()) });
+    const { result } = renderMonetization(driver);
+
+    await waitFor(() => expect(result.current.isPremium).toBe(true));
+    expect(result.current.entitlements).toMatchObject({ plan: 'annual', source: 'store' });
+    expect(result.current.allowedHistoryWindows).toEqual(['7d', '30d', '90d']);
   });
 
-  it('hydrates to a ready free state by default', async () => {
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
+  it('treats a subscription whose paid period is over as free', async () => {
+    const expired = storePremium({ expiresAt: '2020-01-01T00:00:00.000Z' });
+    const driver = createFakeDriver({ hydrate: jest.fn(async () => expired) });
+    const { result } = renderMonetization(driver);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('ready').props.children).toBe('true');
-    });
-
-    expect(screen.getByTestId('tier').props.children).toBe('free');
-    expect(screen.getByTestId('billing-provider').props.children).toBe('mock');
-    expect(screen.getByTestId('billing-status').props.children).toBe('mock');
-    expect(screen.getByTestId('can-start-purchase').props.children).toBe('true');
-    expect(screen.getByTestId('source').props.children).toBe('backend_sync');
-    expect(screen.getByTestId('sync-status').props.children).toBe('ready');
-    expect(screen.getByTestId('max-top-flows').props.children).toBe('1');
-    expect(screen.getByTestId('feature-long-history').props.children).toBe('false');
-    expect(mockFetchMobileEntitlements).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.isPremium).toBe(false);
+    expect(result.current.entitlements.tier).toBe('free');
+    expect(result.current.allowedHistoryWindows).toEqual(['7d']);
   });
 
-  it('uses a fresh cached backend contract without fetching on startup', async () => {
-    await writeEntitlementsContractCache(createPremiumBackendContract());
-
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('ready').props.children).toBe('true');
-    });
-
-    expect(screen.getByTestId('tier').props.children).toBe('premium');
-    expect(screen.getByTestId('source').props.children).toBe('backend_sync');
-    expect(screen.getByTestId('sync-status').props.children).toBe('cached');
-    expect(screen.getByTestId('max-top-flows').props.children).toBe('3');
-    expect(mockFetchMobileEntitlements).not.toHaveBeenCalled();
-  });
-
-  it('switches to premium after a mock purchase and returns to free after reset', async () => {
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('ready').props.children).toBe('true');
-    });
+  it('activates Premium after a purchase and thanks the buyer', async () => {
+    const driver = createFakeDriver();
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
     await act(async () => {
-      fireEvent.press(screen.getByText('activate-monthly'));
+      await result.current.purchase('monthly');
     });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('tier').props.children).toBe('premium');
-    });
-    expect(screen.getByTestId('feature-long-history').props.children).toBe('true');
-    expect(mockRefreshMobileEntitlements).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      fireEvent.press(screen.getByText('reset'));
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('tier').props.children).toBe('free');
-    });
-    expect(screen.getByTestId('feature-long-history').props.children).toBe('false');
-    expect(mockRefreshMobileEntitlements).toHaveBeenCalledTimes(2);
+    expect(driver.purchase).toHaveBeenCalledWith('monthly');
+    expect(result.current.isPremium).toBe(true);
+    expect(result.current.entitlements.plan).toBe('monthly');
+    expect(result.current.notice).toEqual({ kind: 'purchased' });
+    expect(result.current.isProcessing).toBe(false);
   });
 
-  it('can restore a cached premium state after a mock purchase', async () => {
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('ready').props.children).toBe('true');
+  it('is busy while the purchase sheet is open', async () => {
+    let finish: (value: ReturnType<typeof storePremium>) => void = () => {};
+    const driver = createFakeDriver({
+      purchase: jest.fn(
+        () =>
+          new Promise<ReturnType<typeof storePremium>>((resolve) => {
+            finish = resolve;
+          }),
+      ),
     });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = result.current.purchase('annual');
+    });
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isPremium).toBe(false);
 
     await act(async () => {
-      fireEvent.press(screen.getByText('activate-monthly'));
+      finish(storePremium());
+      await pending;
     });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('tier').props.children).toBe('premium');
-    });
-
-    await act(async () => {
-      fireEvent.press(screen.getByText('restore'));
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('tier').props.children).toBe('premium');
-    });
-    expect(mockRefreshMobileEntitlements).toHaveBeenCalledTimes(2);
+    expect(result.current.isProcessing).toBe(false);
+    expect(result.current.isPremium).toBe(true);
   });
 
-  it('can manually refresh the entitlement contract from backend', async () => {
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('sync-status').props.children).toBe('ready');
+  it('says nothing when the buyer closes the purchase sheet', async () => {
+    const driver = createFakeDriver({
+      purchase: jest.fn(async () => {
+        throw new Error('purchase_cancelled');
+      }),
     });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
     await act(async () => {
-      fireEvent.press(screen.getByText('sync-entitlements'));
+      await result.current.purchase('annual');
     });
 
-    await waitFor(() => {
-      expect(mockRefreshMobileEntitlements).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('sync-status').props.children).toBe('ready');
-    });
+    expect(result.current.notice).toBeNull();
+    expect(result.current.isPremium).toBe(false);
+    expect(result.current.isProcessing).toBe(false);
   });
 
-  it('keeps the cached backend contract when a stale refresh fails', async () => {
-    const staleServerContract = createPremiumBackendContract({
-      server_time: '2026-03-30T08:00:00Z',
-      last_sync_at: '2026-03-30T08:00:00Z',
-      stale_after_seconds: 1,
+  it('explains a purchase that failed', async () => {
+    const driver = createFakeDriver({
+      purchase: jest.fn(async () => {
+        throw new Error('store_problem');
+      }),
     });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    await writeEntitlementsContractCache(staleServerContract, Date.parse('2026-03-30T08:05:01Z'));
-    mockFetchMobileEntitlements.mockRejectedValueOnce(new Error('network_down'));
-
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('sync-status').props.children).toBe('stale');
+    await act(async () => {
+      await result.current.purchase('annual');
     });
+    expect(result.current.notice).toEqual({ kind: 'error', code: 'store_problem' });
 
-    expect(screen.getByTestId('tier').props.children).toBe('premium');
-    expect(screen.getByTestId('max-top-flows').props.children).toBe('3');
-    expect(screen.getByTestId('sync-message').props.children).toContain('stale cached access rules');
-    expect(mockFetchMobileEntitlements).toHaveBeenCalledTimes(1);
+    act(() => result.current.clearNotice());
+    expect(result.current.notice).toBeNull();
   });
 
-  it('refreshes on foreground only when the backend contract is stale', async () => {
-    const baseNow = Date.parse('2026-03-30T09:00:00Z');
-    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(baseNow);
+  it('does not claim Premium when the store took the payment but reports no access', async () => {
+    const driver = createFakeDriver({ purchase: jest.fn(async () => createFreeEntitlements()) });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    await writeEntitlementsContractCache(createFreeBackendContract({
-      server_time: '2026-03-30T09:00:00Z',
-      last_sync_at: '2026-03-30T09:00:00Z',
-      stale_after_seconds: 900,
-    }), baseNow);
+    await act(async () => {
+      await result.current.purchase('annual');
+    });
 
-    render(
-      <MonetizationProvider>
-        <MonetizationProbe />
-      </MonetizationProvider>,
+    expect(result.current.isPremium).toBe(false);
+    expect(result.current.notice).toEqual({ kind: 'error', code: 'purchase_not_active' });
+  });
+
+  it('restores a subscription, or says there is none', async () => {
+    const restore = jest
+      .fn<ReturnType<SubscriptionDriver['restore']>, []>()
+      .mockResolvedValueOnce(createFreeEntitlements())
+      .mockResolvedValueOnce(storePremium())
+      .mockRejectedValueOnce(new Error('network_error'));
+    const driver = createFakeDriver({ restore });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    await act(async () => {
+      await result.current.restore();
+    });
+    expect(result.current.notice).toEqual({ kind: 'nothing_to_restore' });
+    expect(result.current.isPremium).toBe(false);
+
+    await act(async () => {
+      await result.current.restore();
+    });
+    expect(result.current.notice).toEqual({ kind: 'restored' });
+    expect(result.current.isPremium).toBe(true);
+
+    await act(async () => {
+      await result.current.restore();
+    });
+    expect(result.current.notice).toEqual({ kind: 'error', code: 'network_error' });
+    // A failed restore does not take away what was already active.
+    expect(result.current.isPremium).toBe(true);
+  });
+
+  it('follows the changes the store reports while the app is open', async () => {
+    const driver = createFakeDriver();
+    const { result, unmount } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    act(() => driver.emit(storePremium()));
+    expect(result.current.isPremium).toBe(true);
+
+    // A refund or an expiry arrives the same way.
+    act(() => driver.emit(createFreeEntitlements()));
+    expect(result.current.isPremium).toBe(false);
+
+    unmount();
+    expect(() => driver.emit(storePremium())).not.toThrow();
+  });
+
+  it('asks the store again when the app comes back to the foreground', async () => {
+    const appState = captureAppState();
+    const hydrate = jest
+      .fn<ReturnType<SubscriptionDriver['hydrate']>, []>()
+      .mockResolvedValueOnce(storePremium())
+      .mockResolvedValue(createFreeEntitlements());
+    const driver = createFakeDriver({ hydrate });
+    const { result, unmount } = renderMonetization(driver);
+
+    try {
+      await waitFor(() => expect(result.current.isPremium).toBe(true));
+
+      act(() => appState.emit('background'));
+      expect(hydrate).toHaveBeenCalledTimes(1);
+
+      act(() => appState.emit('active'));
+      await waitFor(() => expect(result.current.isPremium).toBe(false));
+      expect(hydrate).toHaveBeenCalledTimes(2);
+
+      expect(appState.listeners()).toBe(1);
+      unmount();
+      expect(appState.listeners()).toBe(0);
+    } finally {
+      appState.release();
+    }
+  });
+
+  it('loads the plans on request, in the language of the app', async () => {
+    const driver = createFakeDriver();
+    const { result } = renderMonetization(driver, 'es');
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.offersStatus).toBe('idle');
+    expect(result.current.offers).toEqual([]);
+
+    act(() => result.current.loadOffers());
+    expect(result.current.offersStatus).toBe('loading');
+
+    await waitFor(() => expect(result.current.offersStatus).toBe('ready'));
+    expect(result.current.offers).toEqual(STORE_OFFERS);
+    expect(driver.loadOffers).toHaveBeenCalledWith('es');
+  });
+
+  it('reports prices that cannot be loaded, and an offering without plans', async () => {
+    const loadOffers = jest
+      .fn<ReturnType<SubscriptionDriver['loadOffers']>, [AppLanguage]>()
+      .mockRejectedValueOnce(new Error('network_error'))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(STORE_OFFERS);
+    const driver = createFakeDriver({ loadOffers });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    act(() => result.current.loadOffers());
+    await waitFor(() => expect(result.current.offersStatus).toBe('error'));
+    expect(result.current.offersErrorCode).toBe('network_error');
+
+    act(() => result.current.loadOffers());
+    await waitFor(() => expect(result.current.offersErrorCode).toBe('product_unavailable'));
+    expect(result.current.offersStatus).toBe('error');
+
+    act(() => result.current.loadOffers());
+    await waitFor(() => expect(result.current.offersStatus).toBe('ready'));
+    expect(result.current.offersErrorCode).toBeNull();
+  });
+
+  it('offers the way back to free only when the driver has one', async () => {
+    const withoutReset = renderMonetization(createFakeDriver());
+    await waitFor(() => expect(withoutReset.result.current.isReady).toBe(true));
+    expect(withoutReset.result.current.resetToFree).toBeNull();
+
+    const mockPremium = createPremiumEntitlements({ plan: 'annual', source: 'mock' });
+    const driver = createFakeDriver({
+      billing: { provider: 'mock', status: 'mock', canPurchase: true },
+      hydrate: jest.fn(async () => mockPremium),
+      resetToFree: jest.fn(async () => createFreeEntitlements()),
+      manageSubscription: null,
+    });
+    const { result } = renderMonetization(driver);
+    await waitFor(() => expect(result.current.isPremium).toBe(true));
+    expect(result.current.manageSubscription).toBeNull();
+
+    await act(async () => {
+      await result.current.resetToFree?.();
+    });
+    expect(result.current.isPremium).toBe(false);
+    expect(result.current.billingStatus).toBe('mock');
+  });
+
+  it('cannot be used outside its provider', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(() => renderHook(() => useMonetization())).toThrow(
+      'useMonetization must be used inside MonetizationProvider',
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('ready').props.children).toBe('true');
-    });
-
-    expect(mockFetchMobileEntitlements).not.toHaveBeenCalled();
-
-    await act(async () => {
-      appStateListeners.at(-1)?.('active');
-    });
-
-    expect(mockRefreshMobileEntitlements).not.toHaveBeenCalled();
-
-    nowSpy.mockReturnValue(baseNow + 16 * 60 * 1000);
-
-    await act(async () => {
-      appStateListeners.at(-1)?.('active');
-    });
-
-    await waitFor(() => {
-      expect(mockRefreshMobileEntitlements).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('sync-status').props.children).toBe('ready');
-    });
+    error.mockRestore();
   });
 });

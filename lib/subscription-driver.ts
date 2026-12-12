@@ -1,227 +1,179 @@
+import { getBillingConfig, resolveBillingState, type BillingConfig, type BillingState } from '@/lib/billing-config';
+import type { AppLanguage } from '@/lib/language';
 import {
-  activateMockPremium,
-  createDefaultEntitlements,
-  resetToFreeEntitlements,
-  restoreFromSnapshot,
-  type EntitlementsSnapshot,
+  createFreeEntitlements,
+  createPremiumEntitlements,
+  isPremiumActive,
+  type Entitlements,
+  type PlanOffer,
   type SubscriptionPlan,
 } from '@/lib/monetization';
-import { getBillingConfig, resolveBillingState, type BillingConfig, type BillingState } from '@/lib/billing-config';
 import {
-  hydrateRevenueCatState,
+  fetchRevenueCatEntitlements,
+  fetchRevenueCatOffers,
+  listenToRevenueCat,
   purchaseRevenueCatPlan,
-  restoreRevenueCatState,
+  restoreRevenueCatPurchases,
+  showRevenueCatSubscriptionManagement,
 } from '@/lib/revenuecat-client';
+
+// One interface over the three ways a build can be billed: the development
+// mock, RevenueCat, or nothing at all when billing is not configured.
 
 export type SubscriptionDriver = {
   billing: BillingState;
-  hydrate: () => Promise<{ entitlements: EntitlementsSnapshot | null; lastAction: string | null }>;
-  purchasePremium: (plan: Exclude<SubscriptionPlan, null>) => Promise<{
-    entitlements: EntitlementsSnapshot;
-    lastAction: string;
-  }>;
-  restorePurchases: () => Promise<{
-    entitlements: EntitlementsSnapshot;
-    lastAction: string;
-  }>;
-  resetToFree: () => Promise<{
-    entitlements: EntitlementsSnapshot;
-    lastAction: string;
-  }>;
+  // Current access. Never rejects: on failure it answers with the best state
+  // it can still stand behind.
+  hydrate: () => Promise<Entitlements>;
+  // Plans on sale. Rejects with an error code when prices cannot be loaded.
+  loadOffers: (language: AppLanguage) => Promise<PlanOffer[]>;
+  purchase: (plan: SubscriptionPlan) => Promise<Entitlements>;
+  restore: () => Promise<Entitlements>;
+  // Calls back when the store reports a change while the app is open.
+  listen: (onChange: (entitlements: Entitlements) => void) => () => void;
+  // Apple's subscription sheet. Null when the driver has none to open.
+  manageSubscription: (() => Promise<void>) | null;
+  // Development only: drop the mock subscription.
+  resetToFree: (() => Promise<Entitlements>) | null;
 };
 
-type CacheAdapter = {
-  read: () => Promise<EntitlementsSnapshot | null>;
-  write: (snapshot: EntitlementsSnapshot) => Promise<void>;
+export type EntitlementsCache = {
+  read: () => Promise<Entitlements | null>;
+  write: (entitlements: Entitlements) => Promise<void>;
   clear: () => Promise<void>;
 };
 
-type DriverResult = {
-  entitlements: EntitlementsSnapshot | null;
-  lastAction: string | null;
-};
+const SAMPLE_PRICES: Record<SubscriptionPlan, number> = { monthly: 4.99, annual: 39.99 };
+const SAMPLE_TRIAL_DAYS = 7;
 
-type PurchaseDriverResult = {
-  entitlements: EntitlementsSnapshot;
-  lastAction: string;
-};
+function formatSamplePrice(amount: number, language: AppLanguage): string {
+  try {
+    return new Intl.NumberFormat(language === 'es' ? 'es-ES' : 'en-IE', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} EUR`;
+  }
+}
 
-export function createMockSubscriptionDriver(cache: CacheAdapter): SubscriptionDriver {
+function noListener(): () => void {
+  return () => {};
+}
+
+export function createMockSubscriptionDriver(cache: EntitlementsCache, billing: BillingState): SubscriptionDriver {
+  async function store(entitlements: Entitlements): Promise<Entitlements> {
+    await cache.write(entitlements).catch(() => {});
+    return entitlements;
+  }
+
   return {
-    billing: resolveBillingState({
-      provider: 'mock',
-      platform: 'web',
-      executionEnvironment: 'bare',
-      revenueCatApiKeyIos: null,
-      revenueCatEntitlementId: null,
-      revenueCatOfferingId: null,
-    }),
+    billing,
     async hydrate() {
-      const cached = await cache.read();
-
-      return {
-        entitlements: cached,
-        lastAction: cached ? 'Loaded cached entitlement state' : null,
-      };
+      const cached = await cache.read().catch(() => null);
+      return cached && cached.source === 'mock' && isPremiumActive(cached) ? cached : createFreeEntitlements();
     },
-
-    async purchasePremium(plan) {
-      const entitlements = activateMockPremium(plan);
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: `Mock premium activated (${plan})`,
-      };
+    async loadOffers(language) {
+      return (['annual', 'monthly'] as const).map((plan) => ({
+        plan,
+        productId: `sample.${plan}`,
+        priceString: formatSamplePrice(SAMPLE_PRICES[plan], language),
+        pricePerMonthString: plan === 'annual' ? formatSamplePrice(SAMPLE_PRICES.annual / 12, language) : null,
+        trial: plan === 'annual' ? { count: SAMPLE_TRIAL_DAYS, unit: 'day' } : null,
+        isSample: true,
+      }));
     },
-
-    async restorePurchases() {
-      const cached = await cache.read();
-      const entitlements = restoreFromSnapshot(cached);
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: cached ? 'Restored cached purchases' : 'No purchases to restore',
-      };
+    purchase(plan) {
+      return store(createPremiumEntitlements({ plan, source: 'mock' }));
     },
-
+    async restore() {
+      const cached = await cache.read().catch(() => null);
+      return cached && cached.source === 'mock' && isPremiumActive(cached) ? cached : createFreeEntitlements();
+    },
+    listen: noListener,
+    manageSubscription: null,
     async resetToFree() {
-      const entitlements = resetToFreeEntitlements();
-      await cache.clear();
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: 'Reset to free tier',
-      };
+      await cache.clear().catch(() => {});
+      return createFreeEntitlements();
     },
   };
 }
 
-export function createRevenueCatStubDriver(cache: CacheAdapter, billing: BillingState): SubscriptionDriver {
+// Billing is not configured in this build: everyone is on the free tier and
+// nothing can be bought.
+export function createUnavailableSubscriptionDriver(billing: BillingState): SubscriptionDriver {
   return {
     billing,
     async hydrate() {
-      const cached = await cache.read();
-
-      return {
-        entitlements: cached,
-        lastAction: cached ? 'Loaded cached entitlement state' : null,
-      };
+      return createFreeEntitlements();
     },
-    async purchasePremium() {
-      throw new Error(billing.status);
+    async loadOffers() {
+      throw new Error('billing_unavailable');
     },
-    async restorePurchases() {
-      const cached = await cache.read();
-      const entitlements = restoreFromSnapshot(cached);
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: cached ? 'Restored cached purchases' : 'No purchases to restore',
-      };
+    async purchase() {
+      throw new Error('billing_unavailable');
     },
-    async resetToFree() {
-      const entitlements = resetToFreeEntitlements();
-      await cache.clear();
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: 'Reset to free tier',
-      };
+    async restore() {
+      throw new Error('billing_unavailable');
     },
+    listen: noListener,
+    manageSubscription: null,
+    resetToFree: null,
   };
 }
 
 export function createRevenueCatSubscriptionDriver(
-  cache: CacheAdapter,
-  billingConfig: BillingConfig,
+  cache: EntitlementsCache,
+  config: BillingConfig,
   billing: BillingState,
 ): SubscriptionDriver {
-  async function runHydrationOperation(
-    operation: () => Promise<DriverResult>,
-    fallbackLastAction: string | null = null,
-  ): Promise<DriverResult> {
-    try {
-      const result = await operation();
-
-      if (result.entitlements) {
-        await cache.write(result.entitlements);
-      }
-
-      return result;
-    } catch (error) {
-      const cached = await cache.read();
-
-      if (cached) {
-        return {
-          entitlements: cached,
-          lastAction: fallbackLastAction ?? 'Loaded cached entitlement state after RevenueCat error',
-        };
-      }
-
-      throw error;
-    }
+  async function store(entitlements: Entitlements): Promise<Entitlements> {
+    await cache.write(entitlements).catch(() => {});
+    return entitlements;
   }
 
   return {
     billing,
     async hydrate() {
-      return runHydrationOperation(
-        () => hydrateRevenueCatState(billingConfig),
-        'Loaded cached entitlement state after RevenueCat sync failure',
-      );
+      try {
+        return await store(await fetchRevenueCatEntitlements(config));
+      } catch {
+        // The store could not be reached. A stored subscription still counts
+        // until the end of the period it was paid for, and no longer.
+        const cached = await cache.read().catch(() => null);
+        return cached && cached.source === 'store' && isPremiumActive(cached) ? cached : createFreeEntitlements();
+      }
     },
-    async purchasePremium(plan) {
-      const result = await purchaseRevenueCatPlan(billingConfig, plan);
-      await cache.write(result.entitlements);
-
-      return result;
+    loadOffers() {
+      return fetchRevenueCatOffers(config);
     },
-    async restorePurchases() {
-      const result = await runHydrationOperation(
-        () => restoreRevenueCatState(billingConfig),
-        'Loaded cached entitlement state after RevenueCat restore failure',
-      );
-      const entitlements = result.entitlements ?? resetToFreeEntitlements();
-
-      return {
-        entitlements,
-        lastAction: result.lastAction ?? 'No active RevenueCat purchases to restore',
-      } satisfies PurchaseDriverResult;
+    async purchase(plan) {
+      return store(await purchaseRevenueCatPlan(config, plan));
     },
-    async resetToFree() {
-      const entitlements = resetToFreeEntitlements();
-      await cache.clear();
-      await cache.write(entitlements);
-
-      return {
-        entitlements,
-        lastAction: 'Cleared local entitlement cache',
-      };
+    async restore() {
+      return store(await restoreRevenueCatPurchases(config));
     },
+    listen(onChange) {
+      return listenToRevenueCat(config, (entitlements) => {
+        void cache.write(entitlements).catch(() => {});
+        onChange(entitlements);
+      });
+    },
+    manageSubscription: showRevenueCatSubscriptionManagement,
+    resetToFree: null,
   };
 }
 
 export function createSubscriptionDriver(
-  cache: CacheAdapter,
-  billingConfig = getBillingConfig(),
-  billing = resolveBillingState(billingConfig),
+  cache: EntitlementsCache,
+  config: BillingConfig = getBillingConfig(),
+  billing: BillingState = resolveBillingState(config),
 ): SubscriptionDriver {
-  if (billing.provider === 'mock') {
-    return createMockSubscriptionDriver(cache);
+  if (billing.status === 'mock') {
+    return createMockSubscriptionDriver(cache, billing);
   }
-
-  if (billing.status !== 'ready') {
-    return createRevenueCatStubDriver(cache, billing);
+  if (billing.status === 'ready') {
+    return createRevenueCatSubscriptionDriver(cache, config, billing);
   }
-
-  return createRevenueCatSubscriptionDriver(cache, billingConfig, billing);
-}
-
-export function createFallbackSubscriptionState(): EntitlementsSnapshot {
-  return createDefaultEntitlements();
+  return createUnavailableSubscriptionDriver(billing);
 }
