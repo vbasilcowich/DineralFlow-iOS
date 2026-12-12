@@ -45,3 +45,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Ruby gems installed by `bundle install` (CocoaPods)
+/vendor/bundle/

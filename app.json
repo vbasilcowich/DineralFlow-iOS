@@ -28,6 +28,7 @@
       "expo-dev-client",
       "expo-localization",
       "expo-router",
+      "./plugins/with-pod-deployment-target",
       [
         "expo-splash-screen",
         {

@@ -6,6 +6,7 @@ import { inflateSync } from 'node:zlib';
 
 import appConfig from '../app.json';
 import packageJson from '../package.json';
+import { raisePodDeploymentTargets } from '../plugins/with-pod-deployment-target';
 
 const root = join(__dirname, '..');
 const expo = appConfig.expo as Record<string, unknown> & typeof appConfig.expo;
@@ -58,7 +59,13 @@ describe('app config', () => {
   it('asks for no sign-in capability', () => {
     expect(expo.ios).not.toHaveProperty('usesAppleSignIn');
     const plugins = expo.plugins.map((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin));
-    expect(plugins).toEqual(['expo-dev-client', 'expo-localization', 'expo-router', 'expo-splash-screen']);
+    expect(plugins).toEqual([
+      'expo-dev-client',
+      'expo-localization',
+      'expo-router',
+      './plugins/with-pod-deployment-target',
+      'expo-splash-screen',
+    ]);
   });
 
   it('points only at image files that exist', () => {
@@ -109,6 +116,57 @@ describe('icon and launch image', () => {
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
+  });
+});
+
+describe('native build', () => {
+  const podfile = [
+    "target 'DineralFlow' do",
+    '  use_expo_modules!',
+    '',
+    '  post_install do |installer|',
+    '    react_native_post_install(installer)',
+    '  end',
+    'end',
+    '',
+  ].join('\n');
+
+  it('lifts the pods that declare an iOS older than the app, which Xcode 27 refuses to build', () => {
+    const lines = raisePodDeploymentTargets(podfile).split('\n');
+    const start = lines.indexOf('  post_install do |installer|');
+    const end = lines.indexOf('    react_native_post_install(installer)');
+
+    expect(lines[start + 1]).toBe('    # Added by plugins/with-pod-deployment-target.js');
+    // The step sits inside the block, before the one React Native brings.
+    expect(end).toBeGreaterThan(start + 1);
+    const step = lines.slice(start + 1, end).filter((line) => line !== '');
+    expect(step.every((line) => line.startsWith('    '))).toBe(true);
+    expect(step).toContain(
+      "        build_configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = minimum_ios.to_s",
+    );
+    // Nothing else in the file moves.
+    expect(lines.filter((line) => !step.includes(line) && line !== '')).toEqual(
+      podfile.split('\n').filter((line) => line !== ''),
+    );
+  });
+
+  it('adds the step once, however many times the project is generated', () => {
+    const once = raisePodDeploymentTargets(podfile);
+
+    expect(raisePodDeploymentTargets(once)).toBe(once);
+  });
+
+  it('fails when the Podfile has no place for the step, instead of building without it', () => {
+    expect(() => raisePodDeploymentTargets("target 'DineralFlow' do\nend\n")).toThrow(/post_install/);
+  });
+
+  it('pins CocoaPods in the repo, where the Expo commands look for it', () => {
+    // Expo runs `bundle exec pod` only when the Gemfile names the gem like this.
+    expect(readFileSync(join(root, 'Gemfile'), 'utf8')).toMatch(/gem\s*\(?\s*(?:'cocoapods'|"cocoapods")/);
+    // The gems stay inside the repo, out of git and out of the system.
+    expect(readFileSync(join(root, '.bundle', 'config'), 'utf8')).toContain('BUNDLE_PATH: "vendor/bundle"');
+    expect(readFileSync(join(root, '.gitignore'), 'utf8').split('\n')).toContain('/vendor/bundle/');
+    expect(existsSync(join(root, 'Gemfile.lock'))).toBe(true);
   });
 });
 
