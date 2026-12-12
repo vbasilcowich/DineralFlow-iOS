@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import legalTexts from '@/shared/legal.json';
@@ -145,5 +145,78 @@ describe('App Store listing', () => {
     expect(field('description', 'es')).toMatch(/30 y 90 días/);
     expect(field('reviewNotes', 'en')).toMatch(/Restore purchases/);
     expect(field('reviewNotes', 'en')).toMatch(/No account is needed/);
+  });
+});
+
+// The width and height of a JPEG, read from its frame header.
+function jpegSize(file: string): { width: number; height: number } {
+  const bytes = readFileSync(file);
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    throw new Error(`${file} is not a JPEG`);
+  }
+  for (let at = 2; at < bytes.length; ) {
+    const marker = bytes[at + 1];
+    const length = bytes.readUInt16BE(at + 2);
+    // Start-of-frame markers, except the ones that are tables.
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+    }
+    at += 2 + length;
+  }
+  throw new Error(`${file} has no frame header`);
+}
+
+describe('App Store screenshots', () => {
+  const folder = join(__dirname, '..', 'store', 'screenshots');
+  // The sizes App Store Connect accepts for a 6.9-inch iPhone and a 13-inch iPad.
+  const sets = [
+    { device: 'iphone-6.9', width: 1320, height: 2868, last: '5-sources.jpg' },
+    { device: 'ipad-13', width: 2064, height: 2752, last: '5-method.jpg' },
+  ];
+  // Finder leaves hidden files of its own in a folder it has shown.
+  const images = (language: string, device: string) =>
+    readdirSync(join(folder, language, device))
+      .filter((file) => !file.startsWith('.'))
+      .sort();
+
+  it('has the five the listing describes, for each device, in both languages', () => {
+    for (const language of ['es', 'en']) {
+      for (const set of sets) {
+        const files = images(language, set.device);
+
+        expect({ language, device: set.device, files }).toEqual({
+          language,
+          device: set.device,
+          files: ['1-reading.jpg', '2-news.jpg', '3-explained.jpg', '4-archive.jpg', set.last],
+        });
+        // The document names each of them.
+        for (const file of files) {
+          expect(listing).toContain(`\`${file}\``);
+        }
+      }
+    }
+    expect(listing).toContain('`store/screenshots/<idioma>/<tamaño>/`');
+  });
+
+  it('keeps each one at the exact size of its device, and without transparency', () => {
+    for (const language of ['es', 'en']) {
+      for (const set of sets) {
+        for (const file of images(language, set.device)) {
+          const path = join(folder, language, set.device, file);
+
+          // A JPEG cannot carry transparency, which App Store Connect rejects.
+          expect({ path, ...jpegSize(path) }).toEqual({ path, width: set.width, height: set.height });
+        }
+      }
+    }
+  });
+
+  it('does not show the Premium screen until it can show real prices', () => {
+    for (const language of ['es', 'en']) {
+      for (const set of sets) {
+        expect(existsSync(join(folder, language, set.device, '6-premium.jpg'))).toBe(false);
+      }
+    }
+    expect(listing).toMatch(/Falta a propósito la pantalla de Premium/);
   });
 });

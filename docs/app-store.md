@@ -284,16 +284,35 @@ Con eso TestFlight no pregunta por el cifrado en cada subida. Si añades cifrado
 ## Capturas
 
 Apple pide al menos una captura de iPhone y, como la app también funciona en iPad, al menos una de
-iPad de 13 pulgadas (2064 × 2752 o 2048 × 2732 en vertical). Se admiten hasta diez por tamaño. Los
-tamaños de iPhone aceptados los indica App Store Connect al subirlas.
+iPad de 13 pulgadas. Se admiten hasta diez por tamaño.
 
-Propuesta de cinco, en este orden y en los dos idiomas:
+Están hechas y guardadas en `store/screenshots/<idioma>/<tamaño>/`, en JPEG, sin transparencia y con
+el tamaño exacto que acepta App Store Connect:
 
-1. La lectura del día, con el régimen y la puntuación.
-2. «Novedades»: qué ha cambiado y cuándo llega la próxima edición.
-3. Una tarjeta con la nota «¿Qué significa?» abierta.
-4. El archivo de los últimos días.
-5. La pantalla de Premium.
+| Carpeta | Dispositivo | Tamaño en píxeles |
+| --- | --- | --- |
+| `iphone-6.9` | iPhone 17 Pro Max | 1320 × 2868 |
+| `ipad-13` | iPad Pro de 13 pulgadas | 2064 × 2752 |
+
+En cada idioma (`es` y `en`) hay cinco por tamaño, en el orden en que deben subirse:
+
+| Archivo | iPhone | iPad |
+| --- | --- | --- |
+| `1-reading.jpg` | La lectura del día, con el régimen y la puntuación. | Lo mismo, con el estrés al lado. |
+| `2-news.jpg` | «Novedades» y las claves de la lectura. | Lo mismo, con tipos y posicionamiento. |
+| `3-explained.jpg` | Una tarjeta con la nota «¿Qué significa?» abierta. | Lo mismo. |
+| `4-archive.jpg` | El archivo de los últimos días. | El archivo junto a las fuentes. |
+| `5-sources.jpg` | Las fuentes oficiales, con la fecha de cada dato. | — |
+| `5-method.jpg` | — | Cómo se calcula la lectura. |
+
+Se tomaron en simulador con la versión Release de la app, con la edición del 11 de diciembre de 2026
+y la barra de estado normalizada (9:41). Enseñan la app tal como la ve quien no está suscrito.
+
+Falta a propósito la pantalla de Premium: tiene que enseñar los precios reales, y esos solo existen
+cuando los productos están creados en App Store Connect y enlazados en RevenueCat. Añádela entonces
+como sexta captura.
+
+Si cambia la interfaz hay que repetirlas, con la app en Release apuntando a un Worker con datos.
 
 ## Notas para la revisión
 
@@ -322,7 +341,8 @@ Premium is an auto-renewable subscription (monthly and annual) sold with StoreKi
 - [ ] Compra, restauración y cancelación probadas en TestFlight con un usuario de pruebas.
 - [ ] Cuando la app tenga página en la tienda, añade `ios.appStoreUrl` en `app.json` (así el texto que
       se comparte desde la app lleva el enlace) y `APP_STORE_URL` en el Worker.
-- [ ] Capturas de iPhone y de iPad en los dos idiomas.
+- [ ] Capturas subidas desde `store/screenshots`, y añadida la de la pantalla de Premium con los
+      precios reales.
 
 ## De dónde salen los límites
 

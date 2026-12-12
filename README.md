@@ -179,6 +179,7 @@ lib/                 cliente de la API, caché, formato, textos, idioma, factura
 shared/              textos legales, que usan tanto la app como el Worker
 scripts/             generador del icono y de la imagen de arranque
 plugins/             ajuste del proyecto nativo que se genera, para que compile con Xcode 27
+store/               capturas para la App Store, en español e inglés, de iPhone y de iPad
 __tests__/           pruebas y lecturas reales capturadas
 backend-cloudflare/  Worker, reglas de cálculo, páginas públicas, migraciones y carga inicial
 docs/                ficha de la App Store y mapa de archivos

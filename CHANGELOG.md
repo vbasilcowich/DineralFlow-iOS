@@ -25,6 +25,7 @@
 - CocoaPods is pinned in the repo with a `Gemfile` (`bundle install` puts it in `vendor/bundle`), and Expo's commands run it through Bundler by themselves, so the build no longer depends on the gems a Mac happens to have
 - fixes found by running the app on an iPhone and an iPad for the first time: what scrolls up no longer passes under the clock; VoiceOver no longer reads the name of an icon inside a button ("questionmark.circle") or stops on decorative ones, and a source row says its dates; the Premium screen goes back to its top when a message about a purchase appears; the last page of the introduction no longer jumps; the bottom bar keeps its labels whole at large text sizes
 - every text goes through the app's own `Text` (`components/ui/text.tsx`): React Native 0.81 can make the frame of a text a ten-thousandth of a point too short, and iOS then clips its last line into the one before (seen on an iPhone 17 Pro Max, where a sentence stopped in the middle of a word); a sub-pixel padding under each text makes the frame round up, and a lint rule keeps React Native's own `Text` out of the screens
+- App Store screenshots in `store/screenshots`: five per device (6.9-inch iPhone and 13-inch iPad) in Spanish and English, taken from the Release build with a real edition; the Premium screen is left out until it can show real prices
 
 ## beta 0.04.10
 
