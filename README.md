@@ -44,8 +44,9 @@ que la consulte.
 
 ## Requisitos
 
-- macOS con Xcode y su licencia aceptada (`sudo xcodebuild -license`).
-- CocoaPods 1.15 o posterior (`pod --version` debe responder sin errores).
+- macOS con Xcode y su licencia aceptada (`sudo xcodebuild -license`). Probado con Xcode 27.2.
+- Ruby con Bundler, que ya trae macOS. CocoaPods se instala dentro del repo con `bundle install`
+  (queda en `vendor/bundle`); no hace falta tenerlo instalado en el sistema.
 - Node 20 o posterior.
 
 La app es solo para iOS y iPadOS. No tiene versión web ni Android.
@@ -63,9 +64,14 @@ npm --prefix backend-cloudflare run backfill:local   # reconstruye unas 85 edici
 npm run backend:cf:dev                               # http://127.0.0.1:8787
 
 # App
+bundle install         # una vez: instala CocoaPods dentro del repo
 npm run prebuild:ios   # genera ios/; repítelo al cambiar app.json o una dependencia nativa
 npm run ios            # compila y abre el simulador
 ```
+
+Las órdenes de Expo encuentran el `Gemfile` y ejecutan `bundle exec pod install` por su cuenta.
+`npm run doctor` mira en cambio el CocoaPods instalado en el sistema, así que puede avisar de él
+aunque la app compile.
 
 En un iPhone o iPad físico, `127.0.0.1` es el propio dispositivo: pon en `EXPO_PUBLIC_API_BASE_URL`
 la dirección del Mac en la red local (por ejemplo `http://192.168.1.20:8787`) y arranca el backend
@@ -156,7 +162,8 @@ privacidad y notas para la revisión) está en [docs/app-store.md](docs/app-stor
   cancelación con un usuario de pruebas.
 - Cuando la app tenga página en la tienda, añadir `ios.appStoreUrl` en `app.json`: así el texto que
   se comparte desde la app lleva el enlace.
-- Probar en un iPhone y en un iPad, en español y en inglés, también en Split View.
+- Probar en un iPhone y en un iPad físicos, en español y en inglés, también en Split View y con
+  VoiceOver. En simulador (iPhone 17 Pro e iPad Pro de 13 pulgadas) ya está recorrida entera.
 
 `app.json` ya declara que la app solo usa el cifrado del sistema (`usesNonExemptEncryption: false`),
 para que TestFlight no lo pregunte en cada subida.
@@ -171,6 +178,7 @@ hooks/               carga de la lectura y del archivo, estado de la suscripció
 lib/                 cliente de la API, caché, formato, textos, idioma, facturación, compartir y enlaces
 shared/              textos legales, que usan tanto la app como el Worker
 scripts/             generador del icono y de la imagen de arranque
+plugins/             ajuste del proyecto nativo que se genera, para que compile con Xcode 27
 __tests__/           pruebas y lecturas reales capturadas
 backend-cloudflare/  Worker, reglas de cálculo, páginas públicas, migraciones y carga inicial
 docs/                ficha de la App Store y mapa de archivos

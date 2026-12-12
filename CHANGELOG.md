@@ -21,6 +21,9 @@
 - the Worker keeps no record of the requests it answers: Cloudflare invocation logs, which would store the address and IP of every reader, are off; the privacy policy says so and a test guards the setting
 - new icon and launch image drawn by a dependency-free script (`npm run icon`), and `usesNonExemptEncryption: false` declared in `app.json`
 - App Store listing proposal in English and Spanish in `docs/app-store.md`, with Apple's limits checked by a test
+- builds with Xcode 27: a config plugin lifts the pods that declare an iOS older than the app's (Xcode 27 refuses to build them, where earlier versions warned), and `react-native-purchases` moves from 9.15 to 10.16.2, the first line whose iOS SDK compiles with Swift 6.4; for iOS nothing else changes between the two (the breaking changes of 10.0 are Android's)
+- CocoaPods is pinned in the repo with a `Gemfile` (`bundle install` puts it in `vendor/bundle`), and Expo's commands run it through Bundler by themselves, so the build no longer depends on the gems a Mac happens to have
+- fixes found by running the app on an iPhone and an iPad for the first time: what scrolls up no longer passes under the clock; VoiceOver no longer reads the name of an icon inside a button ("questionmark.circle") or stops on decorative ones, and a source row says its dates; the Premium screen goes back to its top when a message about a purchase appears; the last page of the introduction no longer jumps; the bottom bar keeps its labels whole at large text sizes
 
 ## beta 0.04.10
 
